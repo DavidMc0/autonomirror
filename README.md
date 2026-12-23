@@ -88,7 +88,7 @@ Buttons keep working wherever the page is hosted, as long as the domain they poi
 
 ## Known limits
 
-- **Audio streaming depends on the browser.** Older versions of Safari can't play OGG or Opus, so the page offers only the download there. Some variable-bitrate MP3s don't record their length, so the time and slider can be wrong. The upload form warns about these before payment. `ffmpeg -i in.mp3 -c copy out.mp3` fixes them without re-encoding.
+- **Audio streaming depends on the browser.** Older versions of Safari can't play OGG or Opus, so the page offers only the download there. Some variable-bitrate MP3s don't record their length, so the time and slider can be wrong. The upload form spots these and offers to add the length before payment, without re-encoding.
 - **Experimental.** The SDK and protocol are early. The SDK version is pinned, and a network upgrade may require updating it.
 - **Large files need Chrome or Edge on a computer.** Those browsers stream downloads of any size straight to disk. Firefox, Safari and phones hold the whole file in memory, so they stop at 1 GB, and phones get a warning above 300 MB. Uploads are limited to 1 GB.
 - **Uploads need a browser wallet** with ANT and a little ETH on Arbitrum One; there's no card payment yet. Wallet approvals are for the exact amount of each upload. Getting prices can take a minute or two, and a page reload during an upload loses the SDK's retry state (a finished upload is kept). On phones, use a wallet app's built-in browser.

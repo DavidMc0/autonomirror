@@ -92,7 +92,7 @@
           <div class="check-result" id="check-result" aria-live="polite" hidden></div>
           </div>
 
-          <!-- Upload: pick → busy (preparing) → quote → busy (paying, storing) → done, or error. -->
+          <!-- Upload: pick → mp3 (only if it needs fixing) → busy (preparing) → quote → busy (paying, storing) → done, or error. -->
           <div class="upload" id="source-upload" hidden>
             <div data-show="pick">
               <label class="dropzone" id="dropzone">
@@ -112,21 +112,30 @@
               </div>
             </div>
 
-            <div class="up-file" data-show="busy quote error">
+            <div class="up-file" data-show="mp3 busy quote error">
               <span class="up-file-icon" aria-hidden="true">📄</span>
               <span class="up-file-name" id="up-file-name"></span>
               <span class="up-file-size faint" id="up-file-size"></span>
             </div>
 
-            <div data-show="busy quote">
-              <div class="notice notice-warn up-note" id="up-mp3-warning" role="status" hidden>
+            <div data-show="mp3">
+              <div class="notice notice-warn up-note" role="status">
                 <span class="notice-icon" aria-hidden="true">!</span>
                 <div>
                   <p><strong>This MP3 doesn't store its length.</strong> It will play and download normally, but when streamed, the time shown and the slider can be wrong.</p>
-                  <p>Uploads can't be changed later, so you may want to fix it first. With the free tool FFmpeg, this keeps the same sound quality:</p>
-                  <p><code class="up-mp3-fix">ffmpeg -i in.mp3 -c copy out.mp3</code></p>
+                  <p>This page can add the length before uploading. The sound isn't changed, and neither is the file on your device. Uploads can't be changed later, so it's best done now.</p>
+                  <p id="up-mp3-manual" role="alert" hidden><strong>This file couldn't be fixed here.</strong> The free tool FFmpeg may manage it: <code class="up-mp3-command">ffmpeg -i in.mp3 -c copy out.mp3</code></p>
                 </div>
               </div>
+              <div class="up-actions">
+                <button class="btn btn-primary" type="button" id="up-mp3-fix">Fix it and continue</button>
+                <button class="btn" type="button" id="up-mp3-keep">Upload as it is</button>
+                <button class="btn" type="button" id="up-mp3-cancel">Cancel</button>
+              </div>
+            </div>
+
+            <div data-show="busy quote">
+              <p class="hint" id="up-mp3-fixed" hidden>✓ Length added to this MP3</p>
             </div>
 
             <div data-show="busy" aria-live="polite">
