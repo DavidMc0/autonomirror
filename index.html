@@ -118,6 +118,17 @@
               <span class="up-file-size faint" id="up-file-size"></span>
             </div>
 
+            <div data-show="busy quote">
+              <div class="notice notice-warn up-note" id="up-mp3-warning" role="status" hidden>
+                <span class="notice-icon" aria-hidden="true">!</span>
+                <div>
+                  <p><strong>This MP3 doesn't store its length.</strong> It will play and download normally, but when streamed, the time shown and the slider can be wrong.</p>
+                  <p>Uploads can't be changed later, so you may want to fix it first. With the free tool FFmpeg, this keeps the same sound quality:</p>
+                  <p><code class="up-mp3-fix">ffmpeg -i in.mp3 -c copy out.mp3</code></p>
+                </div>
+              </div>
+            </div>
+
             <div data-show="busy" aria-live="polite">
               <p class="up-status"><span class="spinner" aria-hidden="true"></span><span id="up-status"></span></p>
               <div class="up-bar" id="up-bar"><i id="up-bar-fill"></i></div>
