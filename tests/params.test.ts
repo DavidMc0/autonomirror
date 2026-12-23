@@ -90,6 +90,13 @@ describe("buildDownloadUrl", () => {
     expect(r).toEqual({ ok: true, params: { address: A, name: defaultName(A), nameProvided: false, size: undefined } });
   });
 
+  it("marks stream links, and reads the mark back", () => {
+    const url = buildDownloadUrl(BASE, { address: A, name: "a.m4a", size: 9, stream: true });
+    expect(url).toBe(`${BASE}d/?a=${A}&n=a.m4a&s=9&p=1`);
+    expect(parseDownloadParams(new URL(url).search)).toMatchObject({ params: { stream: true } });
+    expect(parseDownloadParams(`?a=${A}&p=0`)).not.toHaveProperty("params.stream");
+  });
+
   it("omits empty name and size, and adds a missing trailing slash", () => {
     expect(buildDownloadUrl("https://x.test", { address: A, name: "" })).toBe(`https://x.test/d/?a=${A}`);
   });

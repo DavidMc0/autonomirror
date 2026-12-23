@@ -8,6 +8,8 @@ export interface DownloadParams {
   /** False when `n` was missing or sanitised to nothing, so `name` is the generated default. */
   nameProvided: boolean;
   size?: number;
+  /** The link asks to stream the file, so the page opens the player by itself. */
+  stream?: true;
 }
 
 export type ParseResult =
@@ -53,6 +55,7 @@ export function parseDownloadParams(search: string | URLSearchParams): ParseResu
       name: name || defaultName(rawAddress),
       nameProvided: name.length > 0,
       size: parseSize(q.get("s")),
+      ...(q.get("p") === "1" ? { stream: true as const } : {}),
     },
   };
 }
@@ -68,12 +71,13 @@ export function encodeParam(value: string): string {
 /** `siteBase` is the absolute URL of the site root, ending in "/". */
 export function buildDownloadUrl(
   siteBase: string,
-  p: { address: string; name?: string; size?: number },
+  p: { address: string; name?: string; size?: number; stream?: boolean },
 ): string {
   const parts = [`a=${p.address}`];
   const name = p.name ? sanitizeName(p.name) : "";
   if (name) parts.push(`n=${encodeParam(name)}`);
   if (p.size !== undefined && Number.isSafeInteger(p.size) && p.size >= 0) parts.push(`s=${p.size}`);
+  if (p.stream) parts.push("p=1");
   return `${withSlash(siteBase)}d/?${parts.join("&")}`;
 }
 

@@ -4,9 +4,15 @@ export type ButtonStyle = "light" | "dark" | "minimal";
 export const BUTTON_STYLES: readonly ButtonStyle[] = ["light", "dark", "minimal"];
 
 export const BUTTON_TITLE = "Free to download. Served by the Autonomi network, not this site.";
+export const STREAM_TITLE = "Plays in your browser. Served by the Autonomi network, not this site.";
 export const POWERED_BY = "Powered by Autonomi";
 /** Longer names are shortened in the middle so the version and extension stay visible. */
 export const MAX_LABEL_NAME = 40;
+
+export type ButtonAction = "download" | "stream";
+const VERBS = { download: "Download", stream: "Stream" } as const;
+// The variation selector stops phones drawing ▶ as an emoji.
+const ICONS = { download: "⬇", stream: "▶\uFE0E" } as const;
 
 export interface SnippetOptions {
   fileName: string;
@@ -15,6 +21,10 @@ export interface SnippetOptions {
   address?: string;
   /** Also show the full address in a line under the button, where it can be read and copied. */
   showAddress?: boolean;
+  /** What the main button does. Defaults to "download". */
+  action?: ButtonAction;
+  /** Add a short Stream button beside the main one, opening this URL. */
+  streamUrl?: string;
 }
 
 export const ADDRESS_LABEL = "Autonomi address:";
@@ -68,32 +78,58 @@ export function shortenName(name: string, max = MAX_LABEL_NAME): string {
 }
 
 /** The Light and Dark buttons credit Autonomi on a line of their own under this label. */
-export function buttonLabel(fileName: string): string {
-  return `Download ${shortenName(fileName)}`;
+export function buttonLabel(fileName: string, action: ButtonAction = "download"): string {
+  return `${VERBS[action]} ${shortenName(fileName)}`;
 }
 
 /** The minimal link and Markdown have no second line, so the credit goes in the label. */
-export function linkLabel(fileName: string): string {
-  return `${buttonLabel(fileName)} from Autonomi`;
+export function linkLabel(fileName: string, action: ButtonAction = "download"): string {
+  return `${buttonLabel(fileName, action)} from Autonomi`;
 }
 
 const sizeLabel = (size?: number) => (size === undefined ? "" : formatBytes(size, { compact: true }));
 
 export function htmlSnippet(style: ButtonStyle, url: string, options: SnippetOptions): string {
-  const button = buttonHtml(style, url, options);
+  let button = buttonHtml(style, url, options);
+  if (options.streamUrl) {
+    const stream = streamHtml(style, options.streamUrl, options);
+    button =
+      style === "minimal"
+        ? `${button} · ${stream}`
+        : `<div style="display:flex;flex-wrap:wrap;gap:8px">\n${button}\n${stream}\n</div>`;
+  }
   return options.address && options.showAddress ? `<div>\n${button}\n${addressLine(options.address)}\n</div>` : button;
 }
 
-function buttonHtml(style: ButtonStyle, url: string, { fileName, size, address }: SnippetOptions): string {
-  const href = escapeHtml(url);
+/** The hover text always gives the address, and the name when the label doesn't show it in full. */
+function linkAttrs(url: string, action: ButtonAction, address?: string, name?: string): string {
+  const about = action === "stream" ? STREAM_TITLE : BUTTON_TITLE;
+  const named = name ? `${name}. ${about}` : about;
+  const title = address ? `${named} ${ADDRESS_LABEL} ${address}` : named;
+  return `href="${escapeHtml(url)}" target="_blank" rel="noopener" title="${escapeHtml(title)}"`;
+}
+
+/** The second button. The one beside it already has the name, size and credit. */
+function streamHtml(style: ButtonStyle, url: string, { fileName, address }: SnippetOptions): string {
+  const attrs = linkAttrs(url, "stream", address, fileName);
+  if (style === "minimal") return `<a ${attrs} style="text-decoration:underline">${VERBS.stream}</a>`;
+  const theme = THEMES[style];
+  return [
+    `<a ${attrs}`,
+    `   style="${BASE};${theme.box}">`,
+    `  <span aria-hidden="true" style="color:${theme.arrow}">${ICONS.stream}</span>`,
+    `  <span>${VERBS.stream}</span>`,
+    `</a>`,
+  ].join("\n");
+}
+
+function buttonHtml(style: ButtonStyle, url: string, { fileName, size, address, action = "download" }: SnippetOptions): string {
   const sizeText = sizeLabel(size);
   // A shortened name is still readable in full on hover.
-  const named = shortenName(fileName) !== fileName ? `${fileName}. ${BUTTON_TITLE}` : BUTTON_TITLE;
-  const title = address ? `${named} ${ADDRESS_LABEL} ${address}` : named;
-  const attrs = `href="${href}" target="_blank" rel="noopener" title="${escapeHtml(title)}"`;
+  const attrs = linkAttrs(url, action, address, shortenName(fileName) !== fileName ? fileName : undefined);
 
   if (style === "minimal") {
-    return `<a ${attrs} style="text-decoration:underline">${escapeHtml(linkLabel(fileName))}${sizeText ? ` (${sizeText})` : ""}</a>`;
+    return `<a ${attrs} style="text-decoration:underline">${escapeHtml(linkLabel(fileName, action))}${sizeText ? ` (${sizeText})` : ""}</a>`;
   }
 
   const theme = THEMES[style];
@@ -103,18 +139,19 @@ function buttonHtml(style: ButtonStyle, url: string, { fileName, size, address }
   return [
     `<a ${attrs}`,
     `   style="${BASE};${theme.box}">`,
-    `  <span aria-hidden="true" style="color:${theme.arrow}">⬇</span>`,
+    `  <span aria-hidden="true" style="color:${theme.arrow}">${ICONS[action]}</span>`,
     `  <span style="display:inline-flex;flex-direction:column;gap:4px">`,
-    `    <span style="display:inline-flex;gap:8px"><span>${escapeHtml(buttonLabel(fileName))}</span>${sizeSpan}</span>`,
+    `    <span style="display:inline-flex;gap:8px"><span>${escapeHtml(buttonLabel(fileName, action))}</span>${sizeSpan}</span>`,
     `    <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;line-height:1;letter-spacing:.02em">${LOGO}<span style="opacity:.6">${POWERED_BY}</span></span>`,
     `  </span>`,
     `</a>`,
   ].join("\n");
 }
 
-export function markdownSnippet(url: string, { fileName, size, address, showAddress }: SnippetOptions): string {
+export function markdownSnippet(url: string, { fileName, size, address, showAddress, action = "download", streamUrl }: SnippetOptions): string {
   const sizeText = sizeLabel(size);
-  const link = `[⬇ ${escapeMarkdown(linkLabel(fileName))}${sizeText ? ` (${sizeText})` : ""}](${url})`;
+  const main = `[${ICONS[action]} ${escapeMarkdown(linkLabel(fileName, action))}${sizeText ? ` (${sizeText})` : ""}](${url})`;
+  const link = streamUrl ? `${main} · [${ICONS.stream} ${VERBS.stream}](${streamUrl})` : main;
   // Markdown has no hover title, so the full address goes in a code span.
   return address && showAddress ? `${link}\n\n${ADDRESS_LABEL} \`${address}\`` : link;
 }

@@ -35,8 +35,13 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
   let seeking = false;
   /** Where to pick up after a failure. */
   let resumeAt = 0;
+  /** A stream link opens the player by itself, once. */
+  let autoOpen = params.stream === true;
 
-  $("player").hidden = false;
+  const section = $("player");
+  section.hidden = false;
+  // Someone following a stream link came for the player, so it goes above the download.
+  if (autoOpen) section.parentElement!.querySelector(".panel")!.before(section);
 
   function render(): void {
     const isOpen = opening !== null || source !== null;
@@ -51,7 +56,7 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
     setText($("player-duration"), ready ? formatTime(audio.duration) : "–:––");
     if (!ready) setText(status, "Finding the audio on the network. This can take up to 30 seconds…");
     else if (audio.seeking || (playing && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) setText(status, "Loading…");
-    else setText(status, "");
+    else setText(status, playing || audio.currentTime > 0 ? "" : "Ready. Press play to listen.");
     renderTime();
   }
 
@@ -98,7 +103,7 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
     }
   }
 
-  /** Autoplay can be refused after a long wait; the Play button is then ready to press. */
+  /** Browsers can refuse to start audio by itself, on a stream link or after a long wait; the Play button is then ready to press. */
   function play(): void {
     audio.play().catch(() => render());
   }
@@ -209,6 +214,10 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
     setAvailable(next) {
       available = next;
       render();
+      if (available && autoOpen) {
+        autoOpen = false;
+        void open();
+      }
     },
     stop,
   };

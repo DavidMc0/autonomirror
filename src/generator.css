@@ -344,6 +344,9 @@
   border: 0;
   background: #fff;
 }
+.preview-frame.is-tall {
+  height: 215px;
+}
 
 /* ------------------------------------------------------------------ embed code */
 
