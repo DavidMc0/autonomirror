@@ -18,7 +18,7 @@ import { parseDownloadParams, type DownloadParams } from "./lib/params";
 import { chunkCountFromMessage, readProgress } from "./lib/progress";
 import { $, applyState, bindCopy, setText } from "./lib/ui";
 import { initThemeToggle } from "./lib/theme";
-import { initAudioPlayer, type AudioPlayer } from "./player";
+import { initAudioPlayer, type AudioPlayer, type PlayerPhase } from "./player";
 
 initThemeToggle();
 
@@ -49,6 +49,9 @@ let controller: AbortController | null = null;
 let constellation: Constellation | undefined;
 /** Only for audio files this browser can stream. */
 let player: AudioPlayer | undefined;
+let audio: PlayerPhase = "closed";
+/** The current lookup has found the file. */
+let found = false;
 /** Where to resume after an error: reconnect, re-check the file, or just re-enable the button. */
 let retryAction: "connect" | "verify" | "download" = "connect";
 
@@ -56,8 +59,9 @@ function setState(next: State): void {
   state = next;
   applyState(app, next);
   // After a failed connection or lookup there is nothing to stream; a failed or refused download doesn't stop it.
-  const found = next !== "connecting" && (next !== "error" || retryAction === "download");
-  player?.setAvailable(found && connectedClient() !== null);
+  if (next === "error" && retryAction !== "download") player?.setFile("failed");
+  else player?.setFile(next !== "connecting" && connectedClient() ? "available" : "waiting");
+  renderStatus();
 }
 
 // ------------------------------------------------------------------ boot
@@ -84,7 +88,12 @@ if (!parsed.ok) {
     );
   } else {
     const audioType = audioTypeFor(params.name);
-    if (audioType && caps.operations.media.available) player = initAudioPlayer(params, audioType);
+    if (audioType && caps.operations.media.available) {
+      player = initAudioPlayer(params, audioType, (phase) => {
+        audio = phase;
+        renderStatus();
+      });
+    }
     connect();
   }
 }
@@ -151,7 +160,8 @@ async function connect(): Promise<void> {
 
 /** Read the verified size from the DataMap without downloading the file. */
 async function verify(client: AutonomiClient): Promise<void> {
-  setStatus("checking", "Connected", "Finding the file on the network…");
+  found = false;
+  renderStatus();
   let reader;
   try {
     reader = await client.openFile(params.address, {
@@ -166,6 +176,7 @@ async function verify(client: AutonomiClient): Promise<void> {
     return;
   }
   verifiedSize = reader.size;
+  found = true;
   reader.close();
   renderSize();
   if (state !== "ready") return;
@@ -176,7 +187,7 @@ async function verify(client: AutonomiClient): Promise<void> {
   }
   // Streamed saves don't hold the file in memory.
   $("memory-warning").hidden = !(!canStreamToDisk() && isPhone() && verifiedSize > PHONE_WARN_BYTES);
-  setStatus("ready", "Ready to download", "Found the file and verified its DataMap.");
+  renderStatus();
 }
 
 function isPhone(): boolean {
@@ -328,6 +339,16 @@ function showDone(hash: string, method: "file-picker" | "download", savedName: s
 
 // ------------------------------------------------------------------ status / errors
 
+/** One status line for both ways to get the file, once connected. */
+function renderStatus(): void {
+  if (state !== "ready") return;
+  if (audio === "playing") setStatus("ready", "Playing from Autonomi", "You can also download the file to keep it.");
+  else if (audio === "ready") setStatus("ready", "Ready to play", "You can also download the file to keep it.");
+  else if (!found) setStatus("checking", "Connected", "Finding the file. This can take up to 30 seconds…");
+  else if (audio === "loading") setStatus("checking", "Found the file", "Getting the audio ready to play. You can download it now.");
+  else setStatus("ready", player ? "Ready to download or stream" : "Ready to download", "Found the file and verified its DataMap.");
+}
+
 function setStatus(kind: "connecting" | "checking" | "ready", title: string, detail: string): void {
   const indicator = $("status-indicator");
   indicator.className = `status-indicator is-${kind}`;
@@ -339,7 +360,6 @@ function setStatus(kind: "connecting" | "checking" | "ready", title: string, det
 function setButton(mode: "connecting" | "ready"): void {
   const btn = $<HTMLButtonElement>("download-btn");
   btn.disabled = mode !== "ready";
-  $("download-spinner").hidden = mode === "ready";
   setText($("download-label"), mode === "ready" ? "Download" : "Connecting…");
 }
 
@@ -353,7 +373,7 @@ function showBlocked(title: string, text: string, appLink = false): void {
 function showTooLarge(size: number): void {
   showBlocked(
     "This file is too large for this browser",
-    `It's ${formatBytes(size)}. This browser can download files up to ${formatBytes(MAX_BUFFERED_DOWNLOAD_BYTES)} from Autonomi. Open this page in Chrome or Edge on a computer, which can save larger files straight to disk, or download it with the Autonomi App using the file's address (copy it above).`,
+    `It's ${formatBytes(size)}. This browser can download files up to ${formatBytes(MAX_BUFFERED_DOWNLOAD_BYTES)} from Autonomi. Open this page in Chrome or Edge on a computer, which can save larger files straight to disk, or download it with the Autonomi App using the file's address (copy it below).${player ? " You can still stream it here." : ""}`,
     true,
   );
 }

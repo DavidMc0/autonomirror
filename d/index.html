@@ -75,7 +75,10 @@
                 <span class="status-detail" id="status-detail">The first connection can take a few seconds.</span>
               </span>
             </div>
+          </div>
 
+          <!-- For stream links, the audio player is moved here. -->
+          <div class="panel panel-joined" id="download-panel" data-show="connecting ready">
             <div class="notice notice-warn" id="memory-warning" hidden>
               <span class="notice-icon" aria-hidden="true">!</span>
               <div>
@@ -85,7 +88,6 @@
             </div>
 
             <button class="btn btn-primary btn-lg btn-block download-btn" type="button" id="download-btn" disabled>
-              <span class="spinner" id="download-spinner"></span>
               <span id="download-label">Connecting…</span>
               <span class="btn-meta" id="download-meta"></span>
             </button>
@@ -215,7 +217,7 @@
                   </select>
                 </label>
               </div>
-              <p class="player-status faint" id="player-status" role="status"></p>
+              <p class="player-status" id="player-status" role="status"></p>
             </div>
           </section>
 
