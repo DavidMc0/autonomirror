@@ -16,6 +16,7 @@ This is a community tech demo built on [`@withautonomi/ant-browser-sdk`](https:/
    Or switch to **Upload a file**: pick or drop a file, see the exact storage price, then pay from a browser wallet such as MetaMask. Storage is paid in ANT on Arbitrum One, plus a little ETH on Arbitrum for network fees. Once stored, the address and name fill in and the embed code is ready. Uploads are remembered in the browser so a paid upload isn't lost if the tab closes.
 2. **The button** is an ordinary link to the download page. It never loads the SDK on your site, so it works anywhere links do: websites, CMSs, READMEs and forums.
 3. **The download page (`/d/`)** connects to the network as soon as it opens. When the visitor clicks Download, it fetches every encrypted chunk directly from the nodes storing them, verifies each chunk and the whole file (BLAKE3), and saves the file. Chromium browsers show a save dialog; other browsers use a normal download.
+4. **Audio player (trial, `.m4a` only).** For `.m4a` files the download page also offers **Stream in audio player**, which plays the file as it's fetched, without downloading it first. It has a full-width slider, 10-second skips and playback speeds.
 
 ### Download link format
 
@@ -46,6 +47,7 @@ npm run preview   # serve dist/
 ```
 index.html          generator page         src/generator.ts, src/generator.css
 d/index.html        download page          src/download.ts,  src/download.css
+                                           src/player.ts (audio player)
 src/lib/            address, params, format, snippets, progress, client, ui helpers
 src/styles.css      shared theme (dark and light, following the system setting)
 tests/              unit tests for src/lib

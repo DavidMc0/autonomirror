@@ -13,10 +13,12 @@ import {
 } from "./lib/client";
 import { drawConstellation, type Constellation } from "./lib/constellation";
 import { formatBytes, formatExactBytes } from "./lib/format";
+import { audioTypeFor } from "./lib/media";
 import { parseDownloadParams, type DownloadParams } from "./lib/params";
 import { chunkCountFromMessage, readProgress } from "./lib/progress";
 import { $, applyState, bindCopy, setText } from "./lib/ui";
 import { initThemeToggle } from "./lib/theme";
+import { initAudioPlayer, type AudioPlayer } from "./player";
 
 initThemeToggle();
 
@@ -45,12 +47,17 @@ let verifiedSize: number | undefined;
 let chunkTotal: number | undefined;
 let controller: AbortController | null = null;
 let constellation: Constellation | undefined;
+/** Only for audio files this browser can stream. */
+let player: AudioPlayer | undefined;
 /** Where to resume after an error: reconnect, re-check the file, or just re-enable the button. */
 let retryAction: "connect" | "verify" | "download" = "connect";
 
 function setState(next: State): void {
   state = next;
   applyState(app, next);
+  // After a failed connection or lookup there is nothing to stream; a failed or refused download doesn't stop it.
+  const found = next !== "connecting" && (next !== "error" || retryAction === "download");
+  player?.setAvailable(found && connectedClient() !== null);
 }
 
 // ------------------------------------------------------------------ boot
@@ -76,6 +83,8 @@ if (!parsed.ok) {
       `This page needs ${listJoin(missing)}, which ${missing.length === 1 ? "isn't" : "aren't"} available here. Try an up-to-date Chrome, Edge, Firefox or Safari.`,
     );
   } else {
+    const audioType = audioTypeFor(params.name);
+    if (audioType && caps.operations.media.available) player = initAudioPlayer(params, audioType);
     connect();
   }
 }
@@ -389,6 +398,7 @@ function errorCopy(info: FriendlyError, action: typeof retryAction): { title: st
 
 async function retry(): Promise<void> {
   if (retryAction === "connect") {
+    player?.stop();
     closeClient();
     return connect();
   }
@@ -418,6 +428,7 @@ function listJoin(items: string[]): string {
 
 addEventListener("pagehide", () => {
   controller?.abort();
+  player?.stop();
   closeClient();
 });
 addEventListener("pageshow", (e) => {
