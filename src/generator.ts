@@ -3,6 +3,7 @@ import "./generator.css";
 import { extractAddress, hexCount } from "./lib/address";
 import { describeError, getClient, MAX_BUFFERED_DOWNLOAD_BYTES } from "./lib/client";
 import { formatBytes, formatExactBytes } from "./lib/format";
+import { audioTypeFor } from "./lib/media";
 import { buildDownloadUrl, parseDownloadParams, sanitizeName, siteBaseUrl } from "./lib/params";
 import { htmlSnippet, markdownSnippet, type ButtonStyle, type SnippetOptions } from "./lib/snippets";
 import { $, bindCopy } from "./lib/ui";
@@ -68,7 +69,7 @@ function tidyAddress(): void {
     onAddressInput();
   }
 }
-document.querySelectorAll<HTMLInputElement>('input[name="style"], input[name="host"], #show-address').forEach((el) =>
+document.querySelectorAll<HTMLInputElement>('input[name="style"], input[name="action"], input[name="host"], #show-address').forEach((el) =>
   el.addEventListener("change", render),
 );
 
@@ -213,26 +214,38 @@ function currentSize(): number | undefined {
   return check.status === "ok" ? check.size : undefined;
 }
 
+/** Which buttons to make. The choice is only offered for files the download page can play. */
+function buttons(): "download" | "stream" | "both" {
+  return audioTypeFor(fileName()) ? radio<"download" | "stream" | "both">("action") : "download";
+}
+
 /** The preview falls back to a placeholder name until one is typed. */
 function snippetOptions(): SnippetOptions {
+  const addr = address() || SAMPLES.lucky.address;
   return {
     fileName: fileName() || PLACEHOLDER_NAME,
     size: currentSize(),
-    address: address() || SAMPLES.lucky.address,
+    address: addr,
     showAddress: $<HTMLInputElement>("show-address").checked,
+    action: buttons() === "stream" ? "stream" : "download",
+    streamUrl: buttons() === "both" ? fileUrl(addr, true) : undefined,
   };
 }
 
-function downloadUrl(): string | null {
+function fileUrl(addr: string, stream: boolean): string {
+  return buildDownloadUrl(siteBase, { address: addr, name: fileName(), size: currentSize(), stream });
+}
+
+/** Where the main button goes. */
+function mainUrl(): string | null {
   const addr = address();
-  if (!addr) return null;
-  return buildDownloadUrl(siteBase, { address: addr, name: fileName(), size: currentSize() });
+  return addr ? fileUrl(addr, buttons() === "stream") : null;
 }
 
 function renderPreview(): void {
   const style = radio<ButtonStyle>("style");
   const host = radio<"light" | "dark">("host");
-  const url = downloadUrl() ?? buildDownloadUrl(siteBase, { address: SAMPLES.lucky.address, name: "example.zip" });
+  const url = mainUrl() ?? buildDownloadUrl(siteBase, { address: SAMPLES.lucky.address, name: "example.zip" });
   const snippet = htmlSnippet(style, url, snippetOptions());
   const [bg, fg, muted] = host === "dark" ? ["#15181e", "#e8eaee", "#8b93a1"] : ["#ffffff", "#1f2328", "#6b7280"];
   const doc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>
@@ -247,13 +260,15 @@ function renderPreview(): void {
     <div>${snippet}</div>
   </body></html>`;
   const frame = $<HTMLIFrameElement>("preview");
+  // Two buttons can wrap onto a second line.
+  frame.classList.toggle("is-tall", buttons() === "both");
   if (frame.srcdoc !== doc) frame.srcdoc = doc;
 }
 
 function renderEmbed(): void {
   const ready = check.status === "ok" || (check.status === "failed" && check.forced);
   const name = fileName();
-  const url = downloadUrl();
+  const url = mainUrl();
   const locked = $("embed-locked");
   const embed = $("embed");
 
@@ -277,17 +292,22 @@ function renderEmbed(): void {
   $<HTMLTextAreaElement>("out-md").value = markdownSnippet(url, options);
   $<HTMLInputElement>("out-link").value = url;
   $<HTMLAnchorElement>("open-link").href = url;
+  $("stream-link").hidden = !options.streamUrl;
+  $<HTMLInputElement>("out-stream").value = options.streamUrl ?? "";
+  $<HTMLAnchorElement>("open-stream").href = options.streamUrl ?? "#";
 }
 
 bindCopy($<HTMLButtonElement>("copy-html"), () => $<HTMLTextAreaElement>("out-html").value);
 bindCopy($<HTMLButtonElement>("copy-md"), () => $<HTMLTextAreaElement>("out-md").value);
 bindCopy($<HTMLButtonElement>("copy-link"), () => $<HTMLInputElement>("out-link").value);
-for (const id of ["out-html", "out-md", "out-link"]) {
+bindCopy($<HTMLButtonElement>("copy-stream"), () => $<HTMLInputElement>("out-stream").value);
+for (const id of ["out-html", "out-md", "out-link", "out-stream"]) {
   $(id).addEventListener("focus", (e) => (e.target as HTMLInputElement).select());
 }
 
 function render(): void {
   renderCheck();
+  $("action-field").hidden = !audioTypeFor(fileName());
   renderPreview();
   renderEmbed();
 }

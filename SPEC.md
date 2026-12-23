@@ -20,7 +20,8 @@ Hand this file to Claude Code as the build brief. Target: a static site, buildab
 
 - Card/fiat payments, accounts, databases, analytics (payments beyond the wallet wait for the roadmap in section 15).
 - Downloads over 1 GB in browsers without the save picker (Firefox, Safari, phones). They get a clear message pointing to Chrome or Edge on a computer. See section 14.
-- Private files / DataMaps, archives (directory uploads), media streaming.
+- Private files / DataMaps, archives (directory uploads).
+- Streaming media other than `.m4a` audio, which is a trial (section 7, "Audio player").
 - Any backend. Everything is static files for now. The server-side uploads (section 14) and payments layer (section 15) are roadmap items, not current work.
 
 ---
@@ -76,6 +77,7 @@ https://<demo-host>/d/?a=<address>&n=<file name>&s=<size in bytes>
 | `a` | yes | 64 lowercase hex characters |
 | `n` | recommended | File name for saving and display; URL-encoded. Default `autonomi-<first 8 hex>.bin` |
 | `s` | optional | Size in bytes, for display before connecting. The page replaces it with the verified size from the DataMap. |
+| `p` | optional | `1` marks a stream link: the audio player goes above the download controls and opens by itself. Ignored if the page can't play the file. |
 
 Validate everything read from the URL: `a` must match `^[0-9a-f]{64}$`. Sanitise `n` (strip `/ \ : * ? " < > |` and control characters, cap at 200 chars). Insert text with `textContent` only, never `innerHTML`.
 
@@ -199,6 +201,16 @@ Expose `controller.abort()` as a Cancel button while downloading.
 - Optional flourish: a live count of nodes connected, taken from progress messages, to echo try.autonomi.com's node view.
 
 Close the client on `pagehide`.
+
+**Audio player (trial, `.m4a` only):**
+
+- When the file name ends in `.m4a` and `getBrowserCapabilities().operations.media` is available, show "Stream in audio player" under the Download button. It opens a player with a full-width slider, back and forward 10 seconds, and speeds from 0.5× to 3×. Phones also get lock-screen controls where the browser supports them.
+- It uses `client.createMediaSource()`, which reads only the parts being played, so memory stays small and the 1 GB limit doesn't apply. Dragging the slider seeks only on release, because each seek is a network fetch.
+- The SDK's service worker is served as `/d/autonomi-stream-sw.js` with scope `/d/`. The plugin in `vite.config.ts` copies it from the SDK package, so it always matches the installed version.
+- The network stores no content type, so the page sets it from the file extension (`src/lib/media.ts`). To add another audio format, add its extension there. Video needs a video element as well.
+- When the file name typed in the generator ends in `.m4a`, step 2 offers Download, Stream or Both. Download is the default. "Both" adds a short Stream button beside the usual one, in every style and in Markdown, plus a direct stream link. A toggle inside one button was considered, but snippets can't contain scripts.
+- A stream link can't always start sound by itself, because browsers may want a press on the page first. The player then loads and waits on Play.
+- Streaming is separate from the download states: a visitor can listen while downloading, and a stream error doesn't affect the download.
 
 ---
 

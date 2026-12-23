@@ -122,6 +122,35 @@ describe("full address", () => {
   });
 });
 
+describe("streaming", () => {
+  const STREAM = `${URL_}&p=1`;
+  const links = (html: string) => [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("a")];
+  const words = (a: Element) => a.textContent!.replace(/\s+/g, " ").trim();
+
+  it("can make the main button stream", () => {
+    const [a] = links(htmlSnippet("light", STREAM, { fileName: "talk.m4a", size: 138_931, action: "stream" }));
+    expect(words(a)).toContain("Stream talk.m4a · 139 KB Powered by Autonomi");
+    expect(a.getAttribute("title")).toContain("Plays in your browser.");
+    expect(markdownSnippet(STREAM, { fileName: "talk.m4a", action: "stream" })).toContain("Stream talk.m4a from Autonomi](");
+  });
+
+  it.each(BUTTON_STYLES)("%s: puts a short Stream button after an unchanged download button", (style) => {
+    const options = { fileName: "talk.m4a", address: A };
+    const html = htmlSnippet(style, URL_, { ...options, streamUrl: STREAM });
+    expect(html).toContain(htmlSnippet(style, URL_, options));
+    expect(html).not.toMatch(/<script|<style|<link|class=|id=/i);
+    const found = links(html);
+    expect(found.map((a) => a.getAttribute("href"))).toEqual([URL_, STREAM]);
+    expect(words(found[1])).toMatch(/Stream$/);
+    expect(found[1].getAttribute("title")).toContain(`talk.m4a. Plays in your browser.`);
+    expect(found[1].getAttribute("title")).toContain(A);
+  });
+
+  it("adds a second Markdown link", () => {
+    expect(markdownSnippet(URL_, { fileName: "talk.m4a", streamUrl: STREAM })).toMatch(/\) · \[▶\uFE0E Stream\]\(.*&p=1\)$/);
+  });
+});
+
 describe("generator defaults", () => {
   it("leaves the address line off by default", async () => {
     const { readFileSync } = await import("node:fs");

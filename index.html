@@ -179,6 +179,16 @@
         <section class="card card-pad gen-step" aria-labelledby="step2">
           <h2 class="step-title" id="step2"><span class="step-num">2</span> Your button</h2>
 
+          <fieldset class="field" id="action-field" hidden>
+            <legend>This audio can be streamed. Which buttons do you want?</legend>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="action" value="download" checked /><span>Download</span></label>
+              <label><input type="radio" name="action" value="stream" /><span>Stream</span></label>
+              <label><input type="radio" name="action" value="both" /><span>Both</span></label>
+            </div>
+            <p class="hint">Stream opens the file in an audio player. Visitors can still download it from there.</p>
+          </fieldset>
+
           <fieldset class="field">
             <legend>Button style</legend>
             <div class="seg" role="radiogroup">
@@ -249,6 +259,17 @@
                 <input id="out-link" class="input mono code" type="text" readonly spellcheck="false" />
                 <button class="btn btn-sm" type="button" id="copy-link" data-copy-label="Copy">Copy</button>
                 <a class="btn btn-sm" id="open-link" href="#" target="_blank" rel="noopener">Open ↗</a>
+              </div>
+            </div>
+
+            <div class="code-block" id="stream-link" hidden>
+              <div class="code-head">
+                <label for="out-stream">Direct stream link</label>
+              </div>
+              <div class="link-row">
+                <input id="out-stream" class="input mono code" type="text" readonly spellcheck="false" />
+                <button class="btn btn-sm" type="button" id="copy-stream" data-copy-label="Copy">Copy</button>
+                <a class="btn btn-sm" id="open-stream" href="#" target="_blank" rel="noopener">Open ↗</a>
               </div>
             </div>
           </div>
