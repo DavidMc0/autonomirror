@@ -5,7 +5,7 @@ import { describeError, getClient, MAX_BUFFERED_DOWNLOAD_BYTES } from "./lib/cli
 import { formatBytes, formatExactBytes } from "./lib/format";
 import { audioTypeFor } from "./lib/media";
 import { buildDownloadUrl, parseDownloadParams, sanitizeName, siteBaseUrl } from "./lib/params";
-import { htmlSnippet, markdownSnippet, type ButtonStyle, type SnippetOptions } from "./lib/snippets";
+import { discordSnippet, htmlSnippet, markdownSnippet, type ButtonStyle, type SnippetOptions } from "./lib/snippets";
 import { $, bindCopy } from "./lib/ui";
 import { initThemeToggle } from "./lib/theme";
 import { initUpload } from "./upload";
@@ -290,6 +290,7 @@ function renderEmbed(): void {
   const options = snippetOptions();
   $<HTMLTextAreaElement>("out-html").value = htmlSnippet(style, url, options);
   $<HTMLTextAreaElement>("out-md").value = markdownSnippet(url, options);
+  $<HTMLTextAreaElement>("out-discord").value = discordSnippet(url, options);
   $<HTMLInputElement>("out-link").value = url;
   $<HTMLAnchorElement>("open-link").href = url;
   $("stream-link").hidden = !options.streamUrl;
@@ -299,9 +300,10 @@ function renderEmbed(): void {
 
 bindCopy($<HTMLButtonElement>("copy-html"), () => $<HTMLTextAreaElement>("out-html").value);
 bindCopy($<HTMLButtonElement>("copy-md"), () => $<HTMLTextAreaElement>("out-md").value);
+bindCopy($<HTMLButtonElement>("copy-discord"), () => $<HTMLTextAreaElement>("out-discord").value);
 bindCopy($<HTMLButtonElement>("copy-link"), () => $<HTMLInputElement>("out-link").value);
 bindCopy($<HTMLButtonElement>("copy-stream"), () => $<HTMLInputElement>("out-stream").value);
-for (const id of ["out-html", "out-md", "out-link", "out-stream"]) {
+for (const id of ["out-html", "out-md", "out-discord", "out-link", "out-stream"]) {
   $(id).addEventListener("focus", (e) => (e.target as HTMLInputElement).select());
 }
 

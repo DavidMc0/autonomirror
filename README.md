@@ -11,6 +11,7 @@ This is a community tech demo built on [`@withautonomi/ant-browser-sdk`](https:/
 1. **The generator (`/`).** Paste the address of a public file (from `ant file upload --public`) and give it a file name. The page connects to Autonomi, checks that the file exists and reads its verified size. It then gives you:
    - an HTML button (Light, Dark or Minimal link) with inline styles only. Light and Dark read "Download lucky.jpg" with a small "Powered by Autonomi" line and logo underneath; the Minimal link reads "Download lucky.jpg from Autonomi";
    - a Markdown link for READMEs ("Download lucky.jpg from Autonomi");
+   - a Discord message with a named link ("Download lucky.jpg");
    - a plain link.
 
    Or switch to **Upload a file**: pick or drop a file, see the exact storage price, then pay from a browser wallet such as MetaMask. Storage is paid in ANT on Arbitrum One, plus a little ETH on Arbitrum for network fees. Once stored, the address and name fill in and the embed code is ready. Uploads are remembered in the browser so a paid upload isn't lost if the tab closes.
