@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADDRESS_HINT, ADDRESS_LABEL, BUTTON_STYLES, addressLine, escapeHtml, escapeMarkdown, htmlSnippet, markdownSnippet, shortenName } from "../src/lib/snippets";
+import { ADDRESS_HINT, ADDRESS_LABEL, BUTTON_STYLES, addressLine, discordSnippet, escapeHtml, escapeMarkdown, htmlSnippet, markdownSnippet, shortenName } from "../src/lib/snippets";
 import { buildDownloadUrl } from "../src/lib/params";
 
 const A = "711c7e20006ff3e0ac6c1f3063286a0c1a3e4c409642e8c526173fa60bb7078a";
@@ -119,6 +119,25 @@ describe("full address", () => {
 
   it("adds the full address to Markdown as a code span", () => {
     expect(markdownSnippet(URL_, { fileName: "lucky.jpg", address: A, showAddress: true })).toContain(`)\n\n${ADDRESS_LABEL} \`${A}\``);
+  });
+});
+
+describe("discordSnippet", () => {
+  it("makes one bold named link", () => {
+    expect(discordSnippet(URL_, { fileName: "lucky.jpg", size: 312_400_000 })).toBe(`**[⬇ Download lucky.jpg (312 MB)](${URL_})**`);
+    expect(discordSnippet(URL_, { fileName: "talk.m4a", action: "stream" })).toBe(`**[▶\uFE0E Stream talk.m4a](${URL_})**`);
+  });
+  it("adds a stream link on the same line", () => {
+    expect(discordSnippet(URL_, { fileName: "talk.m4a", streamUrl: "https://x.test/s" })).toBe(
+      `**[⬇ Download talk.m4a](${URL_})** · **[▶\uFE0E Stream](https://x.test/s)**`,
+    );
+  });
+  it("keeps names from breaking the link or its formatting", () => {
+    expect(discordSnippet(URL_, { fileName: "my_mod [v2] ~x~.zip" })).toContain(String.raw`[⬇ Download my\_mod (v2) \~x\~.zip](`);
+  });
+  it("adds the address only when asked to", () => {
+    expect(discordSnippet(URL_, { fileName: "a.zip", address: A })).not.toContain(ADDRESS_LABEL);
+    expect(discordSnippet(URL_, { fileName: "a.zip", address: A, showAddress: true })).toContain(`\n${ADDRESS_LABEL} \`${A}\``);
   });
 });
 

@@ -142,6 +142,14 @@ All snippets use **inline styles only** (no external CSS, no script), so they pa
 [⬇ Download my-mod-v1.2.zip from Autonomi (312 MB)](https://<demo-host>/d/?a=<addr>&n=<name>&s=<size>)
 ```
 
+**Discord:** a one-line message with a bold named link, because Discord shows no HTML and only bots and webhooks can post real buttons:
+
+```markdown
+**[⬇ Download my-mod-v1.2.zip (312 MB)](https://<demo-host>/d/?a=<addr>&n=<name>&s=<size>)**
+```
+
+Square brackets in a file name become round ones, as they would end the link text.
+
 **Wording rules:** "free" only ever describes the download ("Free to download"). Don't say "free mirror", "forever", or "can't be taken down".
 
 ---

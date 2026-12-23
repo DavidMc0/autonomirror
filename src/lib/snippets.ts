@@ -155,3 +155,16 @@ export function markdownSnippet(url: string, { fileName, size, address, showAddr
   // Markdown has no hover title, so the full address goes in a code span.
   return address && showAddress ? `${link}\n\n${ADDRESS_LABEL} \`${address}\`` : link;
 }
+
+/** Escape Discord's formatting. Square brackets would end the link text, so they become round ones. */
+export function escapeDiscord(text: string): string {
+  return text.replace(/\[/g, "(").replace(/\]/g, ")").replace(/[\\`*_~|<>]/g, (c) => `\\${c}`);
+}
+
+/** Discord shows no HTML, but messages can have named links. One line, so it can be pasted anywhere in a message. */
+export function discordSnippet(url: string, { fileName, size, address, showAddress, action = "download", streamUrl }: SnippetOptions): string {
+  const sizeText = sizeLabel(size);
+  const main = `**[${ICONS[action]} ${escapeDiscord(buttonLabel(fileName, action))}${sizeText ? ` (${sizeText})` : ""}](${url})**`;
+  const links = streamUrl ? `${main} · **[${ICONS.stream} ${VERBS.stream}](${streamUrl})**` : main;
+  return address && showAddress ? `${links}\n${ADDRESS_LABEL} \`${address}\`` : links;
+}

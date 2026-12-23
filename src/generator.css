@@ -365,6 +365,8 @@
 
 .embed {
   display: grid;
+  /* Lets the boxes shrink to a phone's width. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 .code-head {
