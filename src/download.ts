@@ -50,6 +50,8 @@ let constellation: Constellation | undefined;
 /** Only for audio files this browser can stream. */
 let player: AudioPlayer | undefined;
 let audio: PlayerPhase = "closed";
+/** A stream link to audio this browser can't play. */
+let cantStream = false;
 /** The current lookup has found the file. */
 let found = false;
 /** Where to resume after an error: reconnect, re-check the file, or just re-enable the button. */
@@ -88,7 +90,9 @@ if (!parsed.ok) {
     );
   } else {
     const audioType = audioTypeFor(params.name);
-    if (audioType && caps.operations.media.available) {
+    const playable = audioType !== undefined && caps.operations.media.available && new Audio().canPlayType(audioType) !== "";
+    cantStream = params.stream === true && !playable;
+    if (playable) {
       player = initAudioPlayer(params, audioType, (phase) => {
         audio = phase;
         renderStatus();
@@ -346,7 +350,7 @@ function renderStatus(): void {
   else if (audio === "ready") setStatus("ready", "Ready to play", "You can also download the file to keep it.");
   else if (!found) setStatus("checking", "Connected", "Finding the file. This can take up to 30 seconds…");
   else if (audio === "loading") setStatus("checking", "Found the file", "Getting the audio ready to play. You can download it now.");
-  else setStatus("ready", player ? "Ready to download or stream" : "Ready to download", "Found the file and verified its DataMap.");
+  else setStatus("ready", player ? "Ready to download or stream" : "Ready to download", cantStream ? "This browser can't play this file, but you can download it." : "Found the file and verified its DataMap.");
 }
 
 function setStatus(kind: "connecting" | "checking" | "ready", title: string, detail: string): void {
