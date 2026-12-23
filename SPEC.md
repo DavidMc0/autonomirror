@@ -77,7 +77,7 @@ https://<demo-host>/d/?a=<address>&n=<file name>&s=<size in bytes>
 | `a` | yes | 64 lowercase hex characters |
 | `n` | recommended | File name for saving and display; URL-encoded. Default `autonomi-<first 8 hex>.bin` |
 | `s` | optional | Size in bytes, for display before connecting. The page replaces it with the verified size from the DataMap. |
-| `p` | optional | `1` marks a stream link: the audio player goes above the download controls and opens by itself. Ignored if the page can't play the file. |
+| `p` | optional | `1` marks a stream link: the audio player goes above the Download button and opens by itself. Ignored if the page can't play the file. |
 
 Validate everything read from the URL: `a` must match `^[0-9a-f]{64}$`. Sanitise `n` (strip `/ \ : * ? " < > |` and control characters, cap at 200 chars). Insert text with `textContent` only, never `innerHTML`.
 
@@ -210,6 +210,9 @@ Close the client on `pagehide`.
 - The network stores no content type, so the page sets it from the file extension (`src/lib/media.ts`). To add another audio format, add its extension there. Video needs a video element as well.
 - When the file name typed in the generator ends in `.m4a`, step 2 offers Download, Stream or Both. Download is the default. "Both" adds a short Stream button beside the usual one, in every style and in Markdown, plus a direct stream link. A toggle inside one button was considered, but snippets can't contain scripts.
 - A stream link can't always start sound by itself, because browsers may want a press on the page first. The player then loads and waits on Play.
+- One status line sits above both the player and the Download button. It moves from connecting, to finding the file, to getting the audio ready, to ready or playing. While audio loads or buffers, a ring turns around Play. Play can be pressed early, and the audio then starts when it's ready.
+- On a stream link, Play is the only bold button and Download is secondary. The player's layout is there from the start, so nothing jumps.
+- If the page can't connect or find the file, only the page's error shows, and "Try again" reopens the player.
 - Streaming is separate from the download states: a visitor can listen while downloading, and a stream error doesn't affect the download.
 
 ---

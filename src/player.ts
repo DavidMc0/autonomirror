@@ -6,9 +6,14 @@ import { $, setText } from "./lib/ui";
 
 const SKIP_SECONDS = 10;
 
+/** "closed" until someone asks to stream. "ready" includes paused. */
+export type PlayerPhase = "closed" | "loading" | "ready" | "playing";
+/** "waiting": still connecting. "failed": the page couldn't connect or find the file, and is showing its own error. */
+export type FileStatus = "waiting" | "available" | "failed";
+
 export interface AudioPlayer {
   /** Whether the file can be opened now. Doesn't affect audio that is already open. */
-  setAvailable(available: boolean): void;
+  setFile(status: FileStatus): void;
   /** Stop and release the stream. Call before closing the client it reads through. */
   stop(): void;
 }
@@ -18,7 +23,7 @@ export interface AudioPlayer {
  * element's range requests into verified reads, so seeking works without
  * downloading the whole file, and memory use stays small.
  */
-export function initAudioPlayer(params: DownloadParams, type: string): AudioPlayer {
+export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (phase: PlayerPhase) => void): AudioPlayer {
   const openBtn = $<HTMLButtonElement>("stream-btn");
   const controls = $("player-controls");
   const audio = $<HTMLAudioElement>("player-audio");
@@ -30,34 +35,48 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
 
   let source: AutonomiMediaSource | null = null;
   let opening: AbortController | null = null;
-  let available = false;
+  let file: FileStatus = "waiting";
+  let phase: PlayerPhase = "closed";
   /** True while the slider is held, so playback doesn't move it. */
   let seeking = false;
   /** Where to pick up after a failure. */
   let resumeAt = 0;
-  /** A stream link opens the player by itself, once. */
-  let autoOpen = params.stream === true;
+  /** Open as soon as the file is available: set by stream links, or when a lost connection interrupts opening. */
+  let wanted = params.stream === true;
+  /** Play was pressed before there was anything to play. */
+  let playPressed = false;
 
   const section = $("player");
-  section.hidden = false;
-  // Someone following a stream link came for the player, so it goes above the download.
-  if (autoOpen) section.parentElement!.querySelector(".panel")!.before(section);
+  // Someone following a stream link came for the player, so it goes above the download and has the one bold button.
+  if (wanted) {
+    $("download-panel").before(section);
+    $("download-btn").classList.remove("btn-primary");
+  }
 
   function render(): void {
-    const isOpen = opening !== null || source !== null;
+    const isOpen = opening !== null || source !== null || wanted;
+    // The page's own error covers the player too, unless audio is still playing.
+    section.hidden = file === "failed" && source === null;
     openBtn.hidden = isOpen;
-    openBtn.disabled = !available;
+    openBtn.disabled = file !== "available";
     controls.hidden = !isOpen;
     const ready = audio.readyState >= HTMLMediaElement.HAVE_METADATA && source !== null;
     for (const el of controls.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input")) el.disabled = !ready;
+    // Play works at once: pressing it early starts the audio when it's ready.
+    playBtn.disabled = false;
+    const buffering = ready && (audio.seeking || (!audio.paused && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA));
+    playBtn.classList.toggle("is-loading", !ready || buffering);
+    playBtn.setAttribute("aria-busy", String(!ready || buffering));
     const playing = ready && !audio.paused;
     playBtn.classList.toggle("is-playing", playing);
     playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
     setText($("player-duration"), ready ? formatTime(audio.duration) : "–:––");
-    if (!ready) setText(status, "Finding the audio on the network. This can take up to 30 seconds…");
-    else if (audio.seeking || (playing && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) setText(status, "Loading…");
-    else setText(status, playing || audio.currentTime > 0 ? "" : "Ready. Press play to listen.");
+    if (!ready) setText(status, playPressed ? "It will play as soon as it's ready…" : "Loading the audio…");
+    else if (buffering) setText(status, "Loading…");
+    else setText(status, playing || audio.currentTime > 0 ? "" : "Press play to listen.");
     renderTime();
+    const next = !isOpen ? "closed" : !ready ? "loading" : playing ? "playing" : "ready";
+    if (next !== phase) onPhase((phase = next));
   }
 
   function renderTime(): void {
@@ -77,6 +96,7 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
     if (!client || opening || source) return;
     const attempt = new AbortController();
     opening = attempt;
+    wanted = false;
     error.hidden = true;
     // Safari only lets an element play later, once the file is found, if it was loaded during the click.
     audio.load();
@@ -112,7 +132,9 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
     opening?.abort();
     opening = null;
     seeking = false;
+    playPressed = false;
     if (source) {
+      if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) resumeAt = audio.currentTime;
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
@@ -145,7 +167,17 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
   }
 
   openBtn.addEventListener("click", open);
-  playBtn.addEventListener("click", () => (audio.paused ? play() : audio.pause()));
+  playBtn.addEventListener("click", () => {
+    if (source) {
+      if (audio.paused) play();
+      else audio.pause();
+      return;
+    }
+    playPressed = true;
+    // As in open(): lets Safari play it later.
+    audio.load();
+    render();
+  });
   $("player-back").addEventListener("click", () => skip(-SKIP_SECONDS));
   $("player-forward").addEventListener("click", () => skip(SKIP_SECONDS));
   speed.addEventListener("change", applySpeed);
@@ -182,7 +214,6 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
   audio.addEventListener("error", () => {
     if (!source) return;
     const started = audio.readyState >= HTMLMediaElement.HAVE_METADATA;
-    if (started) resumeAt = audio.currentTime;
     const detail = audio.error?.message ?? "";
     if (started) fail("The audio stopped", "Part of it couldn't be fetched. Try again to carry on from the same place.", "STREAM_FAILED", detail);
     else fail("This audio couldn't be played", "Part of it couldn't be fetched, or your browser doesn't support its format. Try again, or download the file instead.", "PLAYBACK_FAILED", detail);
@@ -211,13 +242,16 @@ export function initAudioPlayer(params: DownloadParams, type: string): AudioPlay
 
   render();
   return {
-    setAvailable(next) {
-      available = next;
-      render();
-      if (available && autoOpen) {
-        autoOpen = false;
-        void open();
+    setFile(next) {
+      file = next;
+      // The page reports this failure. Its retry opens the player again if it was opening, or had just failed to.
+      if (next === "failed" && !source && (opening || !error.hidden)) {
+        stop();
+        error.hidden = true;
+        wanted = true;
       }
+      if (next === "available" && wanted) void open();
+      render();
     },
     stop,
   };
