@@ -16,7 +16,7 @@ This is a community tech demo built on [`@withautonomi/ant-browser-sdk`](https:/
    Or switch to **Upload a file**: pick or drop a file, see the exact storage price, then pay from a browser wallet such as MetaMask. Storage is paid in ANT on Arbitrum One, plus a little ETH on Arbitrum for network fees. Once stored, the address and name fill in and the embed code is ready. Uploads are remembered in the browser so a paid upload isn't lost if the tab closes.
 2. **The button** is an ordinary link to the download page. It never loads the SDK on your site, so it works anywhere links do: websites, CMSs, READMEs and forums.
 3. **The download page (`/d/`)** connects to the network as soon as it opens. When the visitor clicks Download, it fetches every encrypted chunk directly from the nodes storing them, verifies each chunk and the whole file (BLAKE3), and saves the file. Chromium browsers show a save dialog; other browsers use a normal download.
-4. **Audio player (trial, `.m4a` only).** For `.m4a` files the download page also offers **Stream in audio player**, which plays the file as it's fetched, without downloading it first. It has a full-width slider, 10-second skips and playback speeds. For these files the generator can also make a Stream button, alone or beside the Download button.
+4. **Audio player.** For MP3, M4A, M4B, AAC, WAV, FLAC, OGG and Opus files the download page also offers **Stream in audio player**, which plays the file as it's fetched, without downloading it first. It has a full-width slider, 10-second skips and playback speeds. For these files the generator can also make a Stream button, alone or beside the Download button.
 
 ### Download link format
 
@@ -87,6 +87,7 @@ Buttons keep working wherever the page is hosted, as long as the domain they poi
 
 ## Known limits
 
+- **Audio streaming depends on the browser.** Older versions of Safari can't play OGG or Opus, so the page offers only the download there. Some variable-bitrate MP3s don't record their length, so the time and slider can be wrong. The upload form warns about these before payment. `ffmpeg -i in.mp3 -c copy out.mp3` fixes them without re-encoding.
 - **Experimental.** The SDK and protocol are early. The SDK version is pinned, and a network upgrade may require updating it.
 - **Large files need Chrome or Edge on a computer.** Those browsers stream downloads of any size straight to disk. Firefox, Safari and phones hold the whole file in memory, so they stop at 1 GB, and phones get a warning above 300 MB. Uploads are limited to 1 GB.
 - **Uploads need a browser wallet** with ANT and a little ETH on Arbitrum One; there's no card payment yet. Wallet approvals are for the exact amount of each upload. Getting prices can take a minute or two, and a page reload during an upload loses the SDK's retry state (a finished upload is kept). On phones, use a wallet app's built-in browser.

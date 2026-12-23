@@ -14,6 +14,7 @@ import {
 } from "@withautonomi/ant-browser-sdk";
 import { describeError, getClient, MAX_UPLOAD_BYTES } from "./lib/client";
 import { formatAnt, formatBytes, formatExactBytes } from "./lib/format";
+import { lacksLength } from "./lib/mp3";
 import { $, applyState, bindCopy, setText } from "./lib/ui";
 import { loadUploads, saveUpload, type SavedUpload } from "./lib/uploads";
 
@@ -105,6 +106,7 @@ function choose(picked: File): void {
   setText($("up-file-name"), picked.name);
   setText($("up-file-size"), formatBytes(picked.size));
   $("up-file-size").title = formatExactBytes(picked.size);
+  void checkMp3(picked);
 
   if (picked.size > MAX_UPLOAD_BYTES) {
     return showError(
@@ -122,6 +124,16 @@ function choose(picked: File): void {
     return showError("This browser can't upload files", `It's missing: ${support.missing.join(", ")}. Try a current version of Chrome, Edge, Firefox or Safari.`, "UNSUPPORTED", false);
   }
   void run((client, options) => client.upload(picked, options));
+}
+
+/** Uploads can't be changed later, so say before payment if an MP3 won't seek properly in the audio player. */
+async function checkMp3(picked: File): Promise<void> {
+  const warning = $("up-mp3-warning");
+  warning.hidden = true;
+  if (!/\.mp3$/i.test(picked.name)) return;
+  // An unreadable file is reported by the upload itself.
+  const lacking = await lacksLength(picked).catch(() => false);
+  if (lacking && file === picked) warning.hidden = false;
 }
 
 // ------------------------------------------------------------------ run an attempt

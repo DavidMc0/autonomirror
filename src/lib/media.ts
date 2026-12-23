@@ -1,6 +1,17 @@
-/** File extensions the page offers to play, and the type to serve them as. Only m4a while the player is on trial. */
+/**
+ * File extensions the page offers to play, and the type to serve them as. Only formats that current
+ * browsers play themselves. The page still checks its own browser, as older Safari lacks Ogg.
+ */
 const AUDIO_TYPES: Record<string, string> = {
+  mp3: "audio/mpeg",
   m4a: "audio/mp4",
+  m4b: "audio/mp4",
+  aac: "audio/aac",
+  wav: "audio/wav",
+  flac: "audio/flac",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  opus: "audio/ogg",
 };
 
 /** The audio type for a file name, or undefined if the page doesn't play it. */

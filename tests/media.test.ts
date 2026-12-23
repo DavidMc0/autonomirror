@@ -6,8 +6,18 @@ describe("audioTypeFor", () => {
     expect(audioTypeFor("talk.m4a")).toBe("audio/mp4");
     expect(audioTypeFor("Build Jam 1.2.M4A")).toBe("audio/mp4");
   });
+  it.each([
+    ["song.mp3", "audio/mpeg"],
+    ["book.m4b", "audio/mp4"],
+    ["a.aac", "audio/aac"],
+    ["a.wav", "audio/wav"],
+    ["a.flac", "audio/flac"],
+    ["a.ogg", "audio/ogg"],
+    ["a.oga", "audio/ogg"],
+    ["a.opus", "audio/ogg"],
+  ])("plays %s as %s", (name, type) => expect(audioTypeFor(name)).toBe(type));
   it("ignores everything else", () => {
-    for (const name of ["talk.m4a.zip", "m4a", "talk", "clip.mp4", "x.constructor"]) {
+    for (const name of ["talk.m4a.zip", "m4a", "talk", "clip.mp4", "old.wma", "studio.aiff", "x.constructor"]) {
       expect(audioTypeFor(name)).toBeUndefined();
     }
   });
