@@ -691,10 +691,7 @@ textarea.input.code {
   margin-top: 3px;
 }
 
-.up-mp3-fix {
+.up-mp3-command {
   overflow-wrap: anywhere;
   user-select: all;
-}
-#up-mp3-warning {
-  margin-bottom: 14px;
 }

@@ -14,7 +14,7 @@ import {
 } from "@withautonomi/ant-browser-sdk";
 import { describeError, getClient, MAX_UPLOAD_BYTES } from "./lib/client";
 import { formatAnt, formatBytes, formatExactBytes } from "./lib/format";
-import { lacksLength } from "./lib/mp3";
+import { addLength, lacksLength } from "./lib/mp3";
 import { $, applyState, bindCopy, setText } from "./lib/ui";
 import { loadUploads, saveUpload, type SavedUpload } from "./lib/uploads";
 
@@ -22,7 +22,7 @@ type WalletModule = typeof import("./lib/wallet");
 let wallet: WalletModule | undefined;
 const loadWallet = async (): Promise<WalletModule> => (wallet ??= await import("./lib/wallet"));
 
-type UploadState = "pick" | "busy" | "quote" | "done" | "error";
+type UploadState = "pick" | "mp3" | "busy" | "quote" | "done" | "error";
 type Result = UploadResult<PublicFile | PrivateFile>;
 type AttemptOptions = { payment: PaymentProvider; signal: AbortSignal; onProgress: (e: ProgressEvent) => void };
 type Attempt = (client: AutonomiClient, options: AttemptOptions) => Promise<Result>;
@@ -42,6 +42,7 @@ const dropzone = $("dropzone");
 const payBtn = $<HTMLButtonElement>("up-pay");
 const agree = $<HTMLInputElement>("up-agree");
 const problem = $("up-problem");
+const fixBtn = $<HTMLButtonElement>("up-mp3-fix");
 
 let onUploaded: (file: UploadedFile) => void = () => undefined;
 let file: File | null = null;
@@ -82,6 +83,9 @@ export function initUpload(handoff: (file: UploadedFile) => void): void {
 
   agree.addEventListener("change", () => (payBtn.disabled = !agree.checked));
   payBtn.addEventListener("click", pay);
+  fixBtn.addEventListener("click", () => void fixMp3());
+  $("up-mp3-keep").addEventListener("click", () => file && start(file));
+  $("up-mp3-cancel").addEventListener("click", () => void startOver());
   $("up-decline").addEventListener("click", cancel);
   $("up-cancel").addEventListener("click", cancel);
   $("up-retry").addEventListener("click", retry);
@@ -101,12 +105,16 @@ function setState(state: UploadState): void {
 
 // ------------------------------------------------------------------ choose a file
 
+function showFile(shown: File): void {
+  file = shown;
+  setText($("up-file-name"), shown.name);
+  setText($("up-file-size"), formatBytes(shown.size));
+  $("up-file-size").title = formatExactBytes(shown.size);
+}
+
 function choose(picked: File): void {
-  file = picked;
-  setText($("up-file-name"), picked.name);
-  setText($("up-file-size"), formatBytes(picked.size));
-  $("up-file-size").title = formatExactBytes(picked.size);
-  void checkMp3(picked);
+  showFile(picked);
+  $("up-mp3-fixed").hidden = true;
 
   if (picked.size > MAX_UPLOAD_BYTES) {
     return showError(
@@ -123,17 +131,40 @@ function choose(picked: File): void {
   if (!support.available) {
     return showError("This browser can't upload files", `It's missing: ${support.missing.join(", ")}. Try a current version of Chrome, Edge, Firefox or Safari.`, "UNSUPPORTED", false);
   }
-  void run((client, options) => client.upload(picked, options));
+  if (/\.mp3$/i.test(picked.name)) void checkMp3(picked);
+  else start(picked);
 }
 
-/** Uploads can't be changed later, so say before payment if an MP3 won't seek properly in the audio player. */
+const start = (chosen: File): void => void run((client, options) => client.upload(chosen, options));
+
+/** Uploads can't be changed later, so offer to fix an MP3 that won't seek properly in the audio player first. */
 async function checkMp3(picked: File): Promise<void> {
-  const warning = $("up-mp3-warning");
-  warning.hidden = true;
-  if (!/\.mp3$/i.test(picked.name)) return;
   // An unreadable file is reported by the upload itself.
   const lacking = await lacksLength(picked).catch(() => false);
-  if (lacking && file === picked) warning.hidden = false;
+  if (file !== picked) return;
+  if (!lacking) return start(picked);
+  $("up-mp3-manual").hidden = true;
+  fixBtn.hidden = false;
+  fixBtn.disabled = false;
+  setText(fixBtn, "Fix it and continue");
+  setState("mp3");
+}
+
+async function fixMp3(): Promise<void> {
+  const picked = file;
+  if (!picked) return;
+  fixBtn.disabled = true;
+  setText(fixBtn, "Fixing…");
+  const fixed = await addLength(picked).catch(() => undefined);
+  if (file !== picked) return;
+  if (!fixed) {
+    $("up-mp3-manual").hidden = false;
+    fixBtn.hidden = true;
+    return;
+  }
+  showFile(fixed);
+  $("up-mp3-fixed").hidden = false;
+  start(fixed);
 }
 
 // ------------------------------------------------------------------ run an attempt
