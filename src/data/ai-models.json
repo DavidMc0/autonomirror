@@ -182,10 +182,10 @@
         "minGpuVramGb": 8,
         "minUnifiedRamGb": 8,
         "memoryNote": "Fits on an 8 GB GPU, or on a laptop or Mac with 8–16 GB of unified memory. 16 GB gives comfortable room for longer conversations. Image and audio input also need the separate mmproj file, which isn't listed here yet.",
-        "address": "",
-        "sha256": "",
-        "uploadedBy": "",
-        "uploadedAt": ""
+        "address": "08d13bbb7b176d0a983035f856a18f5479e79cdc8d850ebe7a0be968c006c7c9",
+        "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
+        "uploadedBy": "DavidMc0",
+        "uploadedAt": "2026-12-27"
       }
     ]
   }

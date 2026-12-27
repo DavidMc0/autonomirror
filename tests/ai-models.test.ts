@@ -39,8 +39,18 @@ describe("ai-models.json schema", () => {
     expect(models.filter((m) => m.architecture === "moe").map((m) => m.name)).toEqual(["Qwen4 35B-A3B"]);
   });
 
-  it("starts with every upload pending", () => {
-    for (const q of models.flatMap((m) => m.quants)) expect(isAvailable(q)).toBe(false);
+  it("makes Gemma 4 E4B available while the other uploads are pending", () => {
+    for (const q of models.flatMap((m) => m.quants)) {
+      if (q.filename === "gemma-4-E4B-it-Q4_K_M.gguf") {
+        expect(isAvailable(q)).toBe(true);
+        expect(q.address).toBe("08d13bbb7b176d0a983035f856a18f5479e79cdc8d850ebe7a0be968c006c7c9");
+        expect(q.sha256).toBe("85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87");
+        expect(q.uploadedBy).toBe("DavidMc0");
+        expect(q.uploadedAt).toBe("2026-12-27");
+      } else {
+        expect(isAvailable(q)).toBe(false);
+      }
+    }
   });
 
   it("keeps every file under 100 GB", () => {
