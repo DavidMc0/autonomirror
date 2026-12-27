@@ -285,4 +285,46 @@ describe("/ai/ page rendering", () => {
       "ant file download <address> -o <filename>",
     ]);
   });
+
+  it("links each card's licence to the official licence text, and Muse Glimmer's usage policy", async () => {
+    const apache = "https://www.apache.org/licenses/LICENSE-2.0";
+    const policy = "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/USAGE_POLICY.md";
+    for (const m of models) {
+      expect(m.licenseUrl).toBe(apache);
+      expect(m.licenseUrl.startsWith("https://")).toBe(true);
+      if (m.id === "muse-glimmer-1.5-30b") expect(m.usagePolicyUrl).toBe(policy);
+      else expect(m.usagePolicyUrl).toBeUndefined();
+    }
+
+    await loadPage();
+    const cards = [...document.querySelectorAll<HTMLElement>("#ai-list > article.ai-model")];
+    expect(cards).toHaveLength(models.length);
+    for (const [i, card] of cards.entries()) {
+      const m = models[i];
+      const links = [...card.querySelectorAll<HTMLAnchorElement>(".ai-badges a.ai-license-link")];
+      const muse = m.id === "muse-glimmer-1.5-30b";
+      expect(links.map((a) => a.textContent)).toEqual(muse ? ["Apache 2.0", "usage policy"] : ["Apache 2.0"]);
+      expect(links.map((a) => a.getAttribute("href"))).toEqual(muse ? [apache, policy] : [apache]);
+      for (const a of links) {
+        expect(a.getAttribute("href")!.startsWith("https://")).toBe(true);
+        expect(a.getAttribute("target")).toBe("_blank");
+        expect(a.getAttribute("rel")).toBe("noopener");
+      }
+      expect(links[0].parentElement!.textContent).toBe(m.license);
+    }
+  });
+
+  it("rejects licence links that aren't https://", () => {
+    const bad = clone();
+    bad[0].licenseUrl = "http://www.apache.org/licenses/LICENSE-2.0";
+    expect(validateCatalogue(bad).some((e) => e.includes("licenseUrl must be an https:// URL"))).toBe(true);
+
+    const missing = clone() as Partial<AiModel>[];
+    delete missing[1].licenseUrl;
+    expect(validateCatalogue(missing).some((e) => e.includes("licenseUrl must be a non-empty string"))).toBe(true);
+
+    const badPolicy = clone();
+    badPolicy[0].usagePolicyUrl = "javascript:alert(1)";
+    expect(validateCatalogue(badPolicy).some((e) => e.includes("usagePolicyUrl must be an https:// URL"))).toBe(true);
+  });
 });

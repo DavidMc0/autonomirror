@@ -149,6 +149,17 @@
   background: var(--warn-soft);
   color: var(--warn);
 }
+.ai-license-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 2px;
+}
+.ai-license-link:hover,
+.ai-license-link:focus-visible {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
 .ai-source {
   font-size: 12.5px;
   color: var(--text-muted);

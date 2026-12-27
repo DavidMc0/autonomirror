@@ -45,6 +45,30 @@ function badge(text: string, kind = ""): HTMLSpanElement {
   return el("span", `ai-badge${kind ? ` ai-badge-${kind}` : ""}`, text);
 }
 
+function externalLink(href: string, text: string, className?: string): HTMLAnchorElement {
+  const a = el("a", className, text);
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+
+/** Licence badge: "Apache 2.0" links to the licence text; "+ usage policy" links to the policy. */
+function licenseBadge(model: AiModel): HTMLSpanElement {
+  const b = badge("");
+  const suffix = " + usage policy";
+  if (model.usagePolicyUrl && model.license.endsWith(suffix)) {
+    b.append(
+      externalLink(model.licenseUrl, model.license.slice(0, -suffix.length), "ai-license-link"),
+      " + ",
+      externalLink(model.usagePolicyUrl, "usage policy", "ai-license-link"),
+    );
+  } else {
+    b.append(externalLink(model.licenseUrl, model.license, "ai-license-link"));
+  }
+  return b;
+}
+
 function copyButton(label: string, getText: () => string, primary = false): HTMLButtonElement {
   const button = el("button", `btn btn-sm${primary ? " btn-primary" : ""}`, label);
   button.type = "button";
@@ -182,7 +206,7 @@ function modelCard({ model, quants }: FilteredModel): HTMLElement {
   const meta = el("div", "ai-badges");
   meta.append(badge(archLabel(model), model.architecture));
   meta.append(badge(`${model.context} context`));
-  meta.append(badge(model.license));
+  meta.append(licenseBadge(model));
   for (const cap of model.capabilities) meta.append(badge(cap, "cap"));
   const src = el("a", "ai-source", "Model card on Hugging Face ↗");
   src.href = model.sourceUrl;

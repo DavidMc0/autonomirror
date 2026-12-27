@@ -50,6 +50,10 @@ export interface AiModel {
   context: string;
   capabilities: string[];
   license: string;
+  /** Official text of the licence, e.g. https://www.apache.org/licenses/LICENSE-2.0 */
+  licenseUrl: string;
+  /** Extra terms on top of the licence, e.g. a model usage policy. */
+  usagePolicyUrl?: string;
   sourceUrl: string;
   quants: ModelQuant[];
 }
@@ -145,7 +149,7 @@ export function validateCatalogue(data: unknown): string[] {
   data.forEach((m: Record<string, unknown>, i) => {
     const at = `model[${i}]${typeof m?.id === "string" ? ` (${m.id})` : ""}`;
     if (!m || typeof m !== "object") return void errors.push(`${at}: not an object`);
-    for (const key of ["id", "name", "developer", "paramsLabel", "context", "license", "sourceUrl"]) {
+    for (const key of ["id", "name", "developer", "paramsLabel", "context", "license", "licenseUrl", "sourceUrl"]) {
       if (!str(m[key])) errors.push(`${at}: ${key} must be a non-empty string`);
     }
     if (typeof m.id === "string") {
@@ -158,6 +162,8 @@ export function validateCatalogue(data: unknown): string[] {
     if (m.architecture === "moe" && !str(m.activeParamsLabel)) errors.push(`${at}: MoE models need activeParamsLabel`);
     if (!Array.isArray(m.capabilities) || !m.capabilities.every(str)) errors.push(`${at}: capabilities must be a list of strings`);
     if (typeof m.sourceUrl === "string" && !m.sourceUrl.startsWith("https://huggingface.co/")) errors.push(`${at}: sourceUrl must be a Hugging Face URL`);
+    if (typeof m.licenseUrl === "string" && !m.licenseUrl.startsWith("https://")) errors.push(`${at}: licenseUrl must be an https:// URL`);
+    if (m.usagePolicyUrl !== undefined && !(typeof m.usagePolicyUrl === "string" && m.usagePolicyUrl.startsWith("https://"))) errors.push(`${at}: usagePolicyUrl must be an https:// URL when present`);
     if (!Array.isArray(m.quants) || m.quants.length === 0) return void errors.push(`${at}: quants must be a non-empty list`);
 
     (m.quants as Record<string, unknown>[]).forEach((q, j) => {
