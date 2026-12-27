@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import catalogue from "../src/data/ai-models.json";
 import {
   antDownloadCommand,
@@ -146,7 +146,7 @@ describe("search filter", () => {
 
 describe("ant CLI command", () => {
   it("builds the download command", () => {
-    expect(antDownloadCommand(A, "Qwen3.8-27B-Q4_K_M.gguf")).toBe(`ant file download ${A} Qwen3.8-27B-Q4_K_M.gguf`);
+    expect(antDownloadCommand(A, "Qwen3.8-27B-Q4_K_M.gguf")).toBe(`ant file download ${A} -o Qwen3.8-27B-Q4_K_M.gguf`);
   });
 
   it("lists one command per part for split quants", () => {
@@ -154,8 +154,8 @@ describe("ant CLI command", () => {
     q.parts![0].address = A;
     q.parts![1].address = B;
     expect(antDownloadCommands(q).split("\n")).toEqual([
-      `ant file download ${A} Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf`,
-      `ant file download ${B} Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf`,
+      `ant file download ${A} -o Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf`,
+      `ant file download ${B} -o Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf`,
     ]);
   });
 });
@@ -190,5 +190,89 @@ describe("availability and browser download URL", () => {
     q.address = "not-an-address";
     expect(isAvailable(q)).toBe(false);
     expect(browserDownloadUrl(quantFiles(q)[0])).toBeNull();
+  });
+});
+
+describe("Best for summaries and anchors", () => {
+  it("gives every model a one-line summary", () => {
+    for (const m of models) {
+      expect(m.summary, m.id).toBeTruthy();
+      expect(m.summary!.trim()).toBe(m.summary);
+      expect(m.summary).not.toMatch(/\n/);
+      expect(m.summary!.length).toBeLessThanOrEqual(160);
+    }
+  });
+
+  it("uses ids that work as URL anchors, and never collide with the heading ids", () => {
+    const ids = models.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      expect(id).toMatch(/^[A-Za-z][A-Za-z0-9._-]*$/);
+      expect(ids).not.toContain(`model-${id}`);
+    }
+  });
+
+  it("rejects an empty summary", () => {
+    const bad = clone() as (AiModel & { summary?: string })[];
+    bad[0].summary = "  ";
+    expect(validateCatalogue(bad).some((e) => e.includes("summary must be a non-empty string"))).toBe(true);
+  });
+});
+
+describe("/ai/ page rendering", () => {
+  async function loadPage(hash = ""): Promise<void> {
+    const { readFileSync } = await import("node:fs");
+    const html = readFileSync(`${process.cwd()}/ai/index.html`, "utf8");
+    document.documentElement.innerHTML = html.replace(/^.*?<html[^>]*>|\s*<\/html>\s*$/gs, "");
+    window.history.replaceState(null, "", `/ai/${hash}`);
+    // jsdom has no matchMedia, which the theme toggle reads on load.
+    window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    vi.resetModules();
+    await import("../src/ai");
+  }
+
+  it("renders each model as an article with its id, a # link and its Best for line", async () => {
+    await loadPage();
+    const cards = [...document.querySelectorAll<HTMLElement>("#ai-list > article.ai-model")];
+    expect(cards.map((c) => c.id)).toEqual(models.map((m) => m.id));
+    for (const [i, card] of cards.entries()) {
+      const link = card.querySelector<HTMLAnchorElement>("a.ai-anchor");
+      expect(link?.getAttribute("href")).toBe(`#${models[i].id}`);
+      expect(link?.getAttribute("aria-label")).toBe(`Link to ${models[i].name}`);
+      const summary = card.querySelector(".ai-summary");
+      expect(summary?.textContent).toBe(`Best for: ${models[i].summary}`);
+      // The summary sits directly under the badges.
+      expect(summary?.previousElementSibling?.classList.contains("ai-badges")).toBe(true);
+    }
+    // Heading ids stay unique and distinct from card ids.
+    const allIds = [...document.querySelectorAll("[id]")].map((e) => e.id);
+    expect(new Set(allIds).size).toBe(allIds.length);
+  });
+
+  it("scrolls to the model named in the URL hash once the cards exist", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await loadPage("#qwen3.8-27b");
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect((scroll.mock.instances[0] as Element).id).toBe("qwen3.8-27b");
+  });
+
+  it("explains why to download here, and shows working ant 0.3.13 commands in the guide", async () => {
+    await loadPage();
+    const lede = document.querySelector(".ai-lede")!.textContent!;
+    expect(lede).toMatch(/permanent mirror on the Autonomi network/);
+    expect(lede).toMatch(/no account or rate limits/);
+    expect(lede).toMatch(/SHA-256 verified against the official Hugging Face weights/);
+
+    const guide = [...document.querySelectorAll("details.ai-details")].find((d) => d.textContent!.includes("How to download"))!;
+    const hrefs = [...guide.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("https://docs.autonomi.com/developers/cli/use-the-cli");
+    expect(hrefs).toContain("https://autonomi.com");
+    expect(guide.textContent).toContain("You don't need a wallet, ANT tokens, or a running node to download.");
+    const commands = [...guide.querySelectorAll("pre code")].map((c) => c.textContent!).filter((c) => c.startsWith("ant file download"));
+    expect(commands).toEqual([
+      "ant file download 52af8a181c6171f8e12896ca734cdf60839c3b324dfbeadf857226dfc7cb453b -o Welcome.md",
+      "ant file download <address> -o <filename>",
+    ]);
   });
 });

@@ -165,12 +165,18 @@ function quantBlock(model: AiModel, quant: ModelQuant): HTMLElement {
 
 function modelCard({ model, quants }: FilteredModel): HTMLElement {
   const card = el("article", "card card-pad ai-model");
+  // Anchor target for shareable links such as /ai/#gemma-4-e4b.
+  card.id = model.id;
   card.setAttribute("aria-labelledby", `model-${model.id}`);
 
   const head = el("div", "ai-model-head");
   const title = el("h2", "ai-model-name", model.name);
   title.id = `model-${model.id}`;
-  head.append(title, el("span", "ai-dev muted", `by ${model.developer}`));
+  const anchor = el("a", "ai-anchor", "#");
+  anchor.href = `#${model.id}`;
+  anchor.title = "Link to this model";
+  anchor.setAttribute("aria-label", `Link to ${model.name}`);
+  head.append(title, anchor, el("span", "ai-dev muted", `by ${model.developer}`));
   card.append(head);
 
   const meta = el("div", "ai-badges");
@@ -184,6 +190,12 @@ function modelCard({ model, quants }: FilteredModel): HTMLElement {
   src.rel = "noopener";
   meta.append(src);
   card.append(meta);
+
+  if (model.summary) {
+    const summary = el("p", "ai-summary");
+    summary.append(el("span", "ai-summary-label", "Best for: "), model.summary);
+    card.append(summary);
+  }
 
   for (const q of quants) card.append(quantBlock(model, q));
   return card;
@@ -225,3 +237,16 @@ $<HTMLInputElement>("ai-search").addEventListener("input", (e) => {
 });
 
 render();
+
+// Cards are built by script, so the browser's own jump to #model-id on load finds nothing yet.
+function scrollToHash(): void {
+  let id = location.hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Keep the raw hash if it isn't valid percent-encoding.
+  }
+  if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+}
+scrollToHash();
+window.addEventListener("hashchange", scrollToHash);

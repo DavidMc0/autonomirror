@@ -41,6 +41,8 @@ export interface ModelQuant {
 export interface AiModel {
   id: string;
   name: string;
+  /** One plain sentence on why someone would pick this model ("Best for …"). */
+  summary?: string;
   developer: string;
   architecture: Architecture;
   paramsLabel: string;
@@ -77,9 +79,14 @@ export function isAvailable(q: ModelQuant): boolean {
   return quantFiles(q).every((f) => isAddress(f.address));
 }
 
-/** `ant file download <address> <filename>`, the fastest way to fetch a large file. */
+/**
+ * `ant file download <address> -o <filename>`, the fastest way to fetch a large file.
+ * ant 0.3.13 takes the output name with -o/--output; a bare second argument is rejected
+ * ("unexpected argument").
+ */
 export function antDownloadCommand(address: string, filename: string): string {
-  return `ant file download ${address} ${filename}`;
+  const out = /\s/.test(filename) ? `"${filename}"` : filename;
+  return `ant file download ${address} -o ${out}`;
 }
 
 /** One CLI command per file, newline-separated for split quants. */
@@ -145,6 +152,8 @@ export function validateCatalogue(data: unknown): string[] {
       if (ids.has(m.id)) errors.push(`${at}: duplicate id`);
       ids.add(m.id);
     }
+    if (m.summary !== undefined && !str(m.summary)) errors.push(`${at}: summary must be a non-empty string when present`);
+    if (typeof m.id === "string" && !/^[A-Za-z][A-Za-z0-9._-]*$/.test(m.id)) errors.push(`${at}: id must work as a URL anchor (letters, digits, ".", "_" or "-")`);
     if (m.architecture !== "moe" && m.architecture !== "dense") errors.push(`${at}: architecture must be "moe" or "dense"`);
     if (m.architecture === "moe" && !str(m.activeParamsLabel)) errors.push(`${at}: MoE models need activeParamsLabel`);
     if (!Array.isArray(m.capabilities) || !m.capabilities.every(str)) errors.push(`${at}: capabilities must be a list of strings`);

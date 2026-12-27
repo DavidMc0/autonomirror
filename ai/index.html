@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>AI Models on Autonomi · Autonomirror</title>
-    <meta name="description" content="Download open-weights AI models (GGUF) stored permanently on the Autonomi network, with the ant CLI, the Autonomi app or your browser." />
+    <meta name="description" content="Download open-weights AI models (GGUF) from a permanent mirror on the Autonomi network. Free, no account or rate limits, SHA-256 verified against the official Hugging Face weights." />
     <meta name="theme-color" content="#0a1020" />
     <script>
       // Apply the saved or system theme before first paint to avoid a flash.
@@ -37,7 +37,7 @@
       <section class="gen-intro ai-intro">
         <p class="eyebrow">Stored on Autonomi</p>
         <h1 class="gen-title">AI models</h1>
-        <p class="gen-lede">A small, hand-picked set of open-weights models in GGUF format, stored permanently on the Autonomi network. Downloads are free.</p>
+        <p class="gen-lede ai-lede">A hand-picked set of open-weights models (GGUF), kept as a permanent mirror on the Autonomi network. Downloads are free, with no account or rate limits, and every file is SHA-256 verified against the official Hugging Face weights.</p>
       </section>
 
       <div class="notice notice-info ai-speed" role="note">
@@ -95,12 +95,21 @@
         <summary class="how-title">How to download, verify &amp; run</summary>
         <div class="ai-details-body">
           <h3>1. Download with the <code>ant</code> CLI (fastest)</h3>
-          <p>Install the <a href="https://docs.autonomi.com" target="_blank" rel="noopener">Autonomi command-line tool</a>, copy the command under the file, and run it in a terminal. It saves the file under the name shown:</p>
-          <pre class="ai-pre"><code>ant file download &lt;address&gt; &lt;filename&gt;</code></pre>
-          <p class="muted">Options vary between versions, so check <code>ant file download --help</code> if it complains. If a model is split into parts, run the command for each part and keep the parts in the same folder.</p>
+          <p>Install the <a href="https://docs.autonomi.com/developers/cli/use-the-cli" target="_blank" rel="noopener"><code>ant</code> command-line tool</a> (or get the binaries from the <a href="https://github.com/WithAutonomi/ant-client/releases" target="_blank" rel="noopener">GitHub releases</a>). <strong>You don't need a wallet, ANT tokens, or a running node to download.</strong></p>
+          <ol class="ai-steps">
+            <li>
+              <strong>Check that <code>ant</code> works</strong> by downloading a tiny public test file, <code>Welcome.md</code> (under 1 KB):
+              <pre class="ai-pre"><code>ant file download 52af8a181c6171f8e12896ca734cdf60839c3b324dfbeadf857226dfc7cb453b -o Welcome.md</code></pre>
+            </li>
+            <li>
+              <strong>Download a model.</strong> Each file above has a <strong>Copy ant CLI command</strong> button with its own command ready to paste. It looks like this, where <code>-o</code> sets the name the file is saved as:
+              <pre class="ai-pre"><code>ant file download &lt;address&gt; -o &lt;filename&gt;</code></pre>
+            </li>
+          </ol>
+          <p class="muted">These commands are for <code>ant</code> 0.3.13; if yours complains, check <code>ant file download --help</code>. If a model is split into parts, run the command for each part and keep the parts in the same folder.</p>
 
-          <h3>2. Download with the Autonomi app</h3>
-          <p>Open the <a href="https://autonomi.com" target="_blank" rel="noopener">Autonomi app</a>, choose to download by address, paste the file's Autonomi address and save it. You don't need to run a node to download.</p>
+          <h3>2. Download with the Autonomi app (no terminal needed)</h3>
+          <p>If you'd rather not use a terminal, use the desktop <a href="https://autonomi.com" target="_blank" rel="noopener">Autonomi app</a>. Click <strong>Copy Autonomi address</strong> on any file above, open the app, paste the address into its Download option, and save the file. As with the CLI, you don't need a wallet, tokens or a running node to download.</p>
 
           <h3>3. Download in the browser</h3>
           <p>The "Browser download" link opens the normal Autonomirror download page. Nothing to install, but it's slower for multi-GB files and works best in desktop Chrome or Edge.</p>
