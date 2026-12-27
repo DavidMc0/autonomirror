@@ -66,9 +66,14 @@ export interface Filters {
   /** Show quants whose tier is at most this. "all" shows every tier. */
   memoryTier: MemoryTier | "all";
   search: string;
+  /**
+   * Include quants whose upload is still pending (no Autonomi address yet).
+   * Off by default, so visitors only see files they can download now.
+   */
+  showPending: boolean;
 }
 
-export const NO_FILTERS: Filters = { architecture: "all", memoryTier: "all", search: "" };
+export const NO_FILTERS: Filters = { architecture: "all", memoryTier: "all", search: "", showPending: false };
 
 const SHA256_RE = /^[0-9a-f]{64}$/;
 
@@ -119,6 +124,7 @@ function matchesSearch(model: AiModel, quant: ModelQuant, search: string): boole
 }
 
 export function quantMatches(model: AiModel, quant: ModelQuant, f: Filters): boolean {
+  if (!f.showPending && !isAvailable(quant)) return false;
   if (f.architecture !== "all" && model.architecture !== f.architecture) return false;
   if (f.memoryTier !== "all" && quant.memoryTierGb > f.memoryTier) return false;
   return matchesSearch(model, quant, f.search);
@@ -127,6 +133,16 @@ export function quantMatches(model: AiModel, quant: ModelQuant, f: Filters): boo
 export interface FilteredModel {
   model: AiModel;
   quants: ModelQuant[];
+}
+
+/** True if the model has at least one quant that isn't fully uploaded yet. */
+export function hasPendingQuant(model: AiModel): boolean {
+  return model.quants.some((q) => !isAvailable(q));
+}
+
+/** Number of quants across the catalogue that aren't fully uploaded yet. */
+export function countPendingQuants(models: AiModel[]): number {
+  return models.reduce((n, m) => n + m.quants.filter((q) => !isAvailable(q)).length, 0);
 }
 
 /** Models with only the quants that pass every filter; models left with none are dropped. */

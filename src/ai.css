@@ -47,6 +47,24 @@
   width: auto;
   min-width: 0;
 }
+/* Quiet opt-in to also list models whose upload is still pending. Hidden once every model is live. */
+.ai-pending-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ai-pending-toggle[hidden] {
+  display: none;
+}
+.ai-pending-toggle input {
+  margin: 0;
+  accent-color: var(--accent, #e91337);
+}
 .ai-count {
   margin: 0;
   font-size: 13px;
