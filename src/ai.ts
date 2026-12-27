@@ -5,7 +5,9 @@ import catalogue from "./data/ai-models.json";
 import {
   antDownloadCommands,
   browserDownloadUrl,
+  countPendingQuants,
   filterModels,
+  hasPendingQuant,
   isAvailable,
   MEMORY_TIERS,
   quantFiles,
@@ -28,7 +30,15 @@ const models = catalogue as AiModel[];
 const problems = validateCatalogue(catalogue);
 if (problems.length) console.warn("ai-models.json has problems:", problems);
 
-const filters: Filters = { architecture: "all", memoryTier: "all", search: "" };
+const filters: Filters = { architecture: "all", memoryTier: "all", search: "", showPending: false };
+
+// Upcoming = models with at least one quant not yet on Autonomi. The toggle only exists while there are some.
+const pendingModels = models.filter(hasPendingQuant).length;
+const pendingToggle = $<HTMLInputElement>("show-pending");
+$("pending-toggle-wrap").hidden = pendingModels === 0;
+$("show-pending-label").textContent = `Show upcoming models (${pendingModels})`;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -229,14 +239,36 @@ function render(): void {
   const list = $("ai-list");
   const shown = filterModels(models, filters);
   list.replaceChildren(...shown.map(modelCard));
-  $("ai-empty").hidden = shown.length > 0;
 
   const files = shown.reduce((n, m) => n + m.quants.length, 0);
-  const totalFiles = models.reduce((n, m) => n + m.quants.length, 0);
-  $("ai-count").textContent =
-    files === totalFiles
-      ? `${models.length} models · ${totalFiles} files`
-      : `Showing ${shown.length} of ${models.length} models · ${files} of ${totalFiles} files`;
+  // Everything that matches the other filters once upcoming uploads are included.
+  const withPending = filterModels(models, { ...filters, showPending: true });
+  const pendingFiles = withPending.reduce((n, m) => n + m.quants.length, 0) - files;
+  const hiddenUpcoming = !filters.showPending && pendingFiles > 0;
+
+  const empty = $("ai-empty");
+  empty.hidden = shown.length > 0;
+  empty.textContent =
+    hiddenUpcoming && shown.length === 0
+      ? `No downloadable models match these filters, but ${plural(pendingFiles, "upcoming file")} ${pendingFiles === 1 ? "does" : "do"}. Tick "Show upcoming models" to see ${pendingFiles === 1 ? "it" : "them"}.`
+      : 'No models match these filters. Try "All" memory or clear the search.';
+
+  if (hiddenUpcoming) {
+    $("ai-count").textContent = `Showing ${plural(shown.length, "model")} (${pendingFiles} upcoming hidden)`;
+  } else if (countPendingQuants(models) > 0 && !filters.showPending) {
+    // Nothing upcoming is hidden by the current filters: count only what's live.
+    const liveModels = withPending.length;
+    $("ai-count").textContent =
+      shown.length === liveModels
+        ? `Showing ${shown.length} of ${plural(liveModels, "live model")}`
+        : `Showing ${shown.length} of ${plural(liveModels, "live model")} · ${plural(files, "file")}`;
+  } else {
+    const totalFiles = models.reduce((n, m) => n + m.quants.length, 0);
+    $("ai-count").textContent =
+      files === totalFiles
+        ? `${models.length} models · ${totalFiles} files`
+        : `Showing ${shown.length} of ${models.length} models · ${files} of ${totalFiles} files`;
+  }
 }
 
 function bindRadios(groupId: string, onChange: (value: string) => void): void {
@@ -259,6 +291,15 @@ $<HTMLInputElement>("ai-search").addEventListener("input", (e) => {
   filters.search = (e.target as HTMLInputElement).value;
   render();
 });
+pendingToggle.addEventListener("change", () => {
+  filters.showPending = pendingToggle.checked;
+  render();
+});
+
+function setShowPending(on: boolean): void {
+  filters.showPending = on;
+  pendingToggle.checked = on;
+}
 
 render();
 
@@ -270,7 +311,17 @@ function scrollToHash(): void {
   } catch {
     // Keep the raw hash if it isn't valid percent-encoding.
   }
-  if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+  if (!id) return;
+  // A link to a model that is hidden only because its upload is pending reveals the upcoming models,
+  // so shared links such as /ai/#qwen4-35b-a3b still land on the card.
+  if (!document.getElementById(id) && !filters.showPending) {
+    const target = models.find((m) => m.id === id);
+    if (target && hasPendingQuant(target)) {
+      setShowPending(true);
+      render();
+    }
+  }
+  document.getElementById(id)?.scrollIntoView({ block: "start" });
 }
 scrollToHash();
 window.addEventListener("hashchange", scrollToHash);

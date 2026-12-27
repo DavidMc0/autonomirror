@@ -4,7 +4,9 @@ import {
   antDownloadCommand,
   antDownloadCommands,
   browserDownloadUrl,
+  countPendingQuants,
   filterModels,
+  hasPendingQuant,
   isAvailable,
   quantFiles,
   validateCatalogue,
@@ -18,7 +20,32 @@ const A = "711c7e20006ff3e0ac6c1f3063286a0c1a3e4c409642e8c526173fa60bb7078a";
 const B = "0a8789eb0000000000000000000000000000000000000000000000000000abcd".slice(0, 64);
 
 const clone = (): AiModel[] => structuredClone(models);
-const all = { architecture: "all", memoryTier: "all", search: "" } as const;
+// The architecture, memory and search suites look at the whole catalogue, upcoming uploads included.
+const all = { architecture: "all", memoryTier: "all", search: "", showPending: true } as const;
+const liveOnly = { ...all, showPending: false } as const;
+
+/** A split quant like the old 2-part Qwen4 upload, so multi-part support stays tested. */
+const splitQuant = (): ModelQuant => ({
+  tag: "UD-Q4_K_M",
+  filename: "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+  sizeBytes: 35184587040,
+  quantSourceUrl: "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_M",
+  memoryTierGb: 48,
+  minGpuVramGb: 48,
+  minUnifiedRamGb: 64,
+  memoryNote: "Download both parts and keep them in the same folder.",
+  parts: [
+    { filename: "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf", sizeBytes: 23664328800, address: "", sha256: "" },
+    { filename: "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf", sizeBytes: 11520258240, address: "", sha256: "" },
+  ],
+  uploadedBy: "",
+  uploadedAt: "",
+});
+const withSplitQuant = (): AiModel[] => {
+  const c = clone();
+  c[1].quants = [splitQuant()];
+  return c;
+};
 const names = (r: { model: AiModel }[]) => r.map((m) => m.model.name);
 const tags = (r: { quants: ModelQuant[] }[]) => r.flatMap((m) => m.quants.map((q) => q.tag));
 
@@ -72,7 +99,7 @@ describe("ai-models.json schema", () => {
     badTier[2].quants[0].memoryTierGb = 12;
     expect(validateCatalogue(badTier).some((e) => e.includes("memoryTierGb"))).toBe(true);
 
-    const badParts = clone();
+    const badParts = withSplitQuant();
     badParts[1].quants[0].sizeBytes = 1;
     expect(validateCatalogue(badParts).some((e) => e.includes("sum of its parts"))).toBe(true);
 
@@ -160,7 +187,7 @@ describe("ant CLI command", () => {
   });
 
   it("lists one command per part for split quants", () => {
-    const q = structuredClone(models[1].quants[0]);
+    const q = splitQuant();
     q.parts![0].address = A;
     q.parts![1].address = B;
     expect(antDownloadCommands(q).split("\n")).toEqual([
@@ -178,7 +205,8 @@ describe("availability and browser download URL", () => {
   });
 
   it("is pending for a split quant until every part has an address", () => {
-    const q = structuredClone(models[1].quants[0]);
+    const q = splitQuant();
+    expect(validateCatalogue(withSplitQuant())).toEqual([]);
     q.parts![0].address = A;
     expect(isAvailable(q)).toBe(false);
     q.parts![1].address = B;
@@ -229,6 +257,74 @@ describe("Best for summaries and anchors", () => {
   });
 });
 
+describe("Qwen4 35B-A3B single-file quant", () => {
+  const qwen4 = models.find((m) => m.id === "qwen4-35b-a3b")!;
+
+  it("uses LM Studio's single-file Q4_K_M instead of the 2-part Unsloth upload", () => {
+    expect(qwen4.quants).toHaveLength(1);
+    const q = qwen4.quants[0];
+    expect(q.tag).toBe("Q4_K_M");
+    expect(q.filename).toBe("Qwen4-35B-A3B-Q4_K_M.gguf");
+    expect(q.sizeBytes).toBe(36078191840);
+    expect(q.quantSourceUrl).toBe("https://huggingface.co/lmstudio-community/Qwen4-35B-A3B-GGUF");
+    expect(q.parts).toBeUndefined();
+    expect(q.address).toBe("");
+    expect(q.sha256).toBe("");
+    expect(q.memoryNote).not.toMatch(/both parts/i);
+    expect(quantFiles(q)).toHaveLength(1);
+    expect(validateCatalogue(catalogue)).toEqual([]);
+  });
+});
+
+describe("hiding upcoming (upload pending) models", () => {
+  it("leaves pending quants out by default and keeps only live ones", () => {
+    const r = filterModels(models, liveOnly);
+    expect(names(r)).toEqual(["Gemma 4 E4B"]);
+    expect(r.flatMap((m) => m.quants).every(isAvailable)).toBe(true);
+  });
+
+  it("includes pending quants when showPending is on", () => {
+    expect(filterModels(models, all)).toHaveLength(5);
+    expect(tags(filterModels(models, all))).toHaveLength(6);
+  });
+
+  it("combines with the other filters", () => {
+    expect(names(filterModels(models, { ...liveOnly, search: "gemma" }))).toEqual(["Gemma 4 E4B"]);
+    expect(filterModels(models, { ...liveOnly, architecture: "moe" })).toEqual([]);
+    expect(names(filterModels(models, { ...all, architecture: "moe" }))).toEqual(["Qwen4 35B-A3B"]);
+  });
+
+  it("hides a split quant until every part is uploaded, and drops a model with no visible quants", () => {
+    const c = withSplitQuant();
+    c[1].quants[0].parts![0].address = A;
+    expect(names(filterModels(c, liveOnly))).toEqual(["Gemma 4 E4B"]);
+    c[1].quants[0].parts![1].address = B;
+    expect(names(filterModels(c, liveOnly))).toEqual(["Qwen4 35B-A3B", "Gemma 4 E4B"]);
+  });
+
+  it("keeps a model's live quants while hiding its pending ones", () => {
+    const c = clone();
+    const muse = c.find((m) => m.id === "muse-glimmer-1.5-30b")!;
+    muse.quants[0].address = A;
+    const r = filterModels(c, liveOnly).find((m) => m.model.id === muse.id)!;
+    expect(r.quants.map((q) => q.tag)).toEqual([muse.quants[0].tag]);
+  });
+
+  it("counts upcoming models and quants", () => {
+    expect(models.filter(hasPendingQuant).map((m) => m.id)).toEqual([
+      "muse-glimmer-1.5-30b",
+      "qwen4-35b-a3b",
+      "qwen3.8-27b",
+      "gemma-4-12b",
+    ]);
+    expect(countPendingQuants(models)).toBe(5);
+    const done = clone();
+    for (const q of done.flatMap((m) => m.quants)) if (!q.parts) q.address = A;
+    expect(done.filter(hasPendingQuant)).toEqual([]);
+    expect(countPendingQuants(done)).toBe(0);
+  });
+});
+
 describe("/ai/ page rendering", () => {
   async function loadPage(hash = ""): Promise<void> {
     const { readFileSync } = await import("node:fs");
@@ -241,8 +337,82 @@ describe("/ai/ page rendering", () => {
     await import("../src/ai");
   }
 
+  const cardIds = () => [...document.querySelectorAll<HTMLElement>("#ai-list > article.ai-model")].map((c) => c.id);
+  const toggle = () => document.querySelector<HTMLInputElement>("#show-pending")!;
+  function setToggle(on: boolean): void {
+    const t = toggle();
+    t.checked = on;
+    t.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  it("hides upcoming models by default and offers a 'Show upcoming models' toggle", async () => {
+    await loadPage();
+    expect(cardIds()).toEqual(["gemma-4-e4b"]);
+    expect(document.querySelectorAll(".ai-badge-warn")).toHaveLength(0);
+    expect(document.body.textContent).not.toContain("Upload pending");
+    const wrap = document.querySelector<HTMLElement>("#pending-toggle-wrap")!;
+    expect(wrap.hidden).toBe(false);
+    expect(toggle().checked).toBe(false);
+    expect(document.querySelector("#show-pending-label")!.textContent).toBe("Show upcoming models (4)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 model (5 upcoming hidden)");
+  });
+
+  it("reveals the upcoming models when the toggle is checked, and hides them again when unchecked", async () => {
+    await loadPage();
+    setToggle(true);
+    expect(cardIds()).toEqual(models.map((m) => m.id));
+    expect(document.querySelectorAll(".ai-badge-warn").length).toBeGreaterThan(0);
+    expect(document.querySelector("#ai-count")!.textContent).toBe("5 models · 6 files");
+
+    setToggle(false);
+    expect(cardIds()).toEqual(["gemma-4-e4b"]);
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 model (5 upcoming hidden)");
+  });
+
+  it("keeps the other filters working while upcoming models are shown or hidden", async () => {
+    await loadPage();
+    const search = document.querySelector<HTMLInputElement>("#ai-search")!;
+    search.value = "qwen";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(cardIds()).toEqual([]);
+    expect(document.querySelector<HTMLElement>("#ai-empty")!.hidden).toBe(false);
+    expect(document.querySelector("#ai-empty")!.textContent).toContain("Show upcoming models");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 0 models (2 upcoming hidden)");
+
+    setToggle(true);
+    expect(cardIds()).toEqual(["qwen4-35b-a3b", "qwen3.8-27b"]);
+    expect(document.querySelector<HTMLElement>("#ai-empty")!.hidden).toBe(true);
+  });
+
+  it("counts only live models when the filters leave out every upcoming one", async () => {
+    await loadPage();
+    const eight = document.querySelector<HTMLInputElement>('#mem-filter input[value="8"]')!;
+    eight.checked = true;
+    eight.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(cardIds()).toEqual(["gemma-4-e4b"]);
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 of 1 live model");
+  });
+
+  it("reveals upcoming models for a direct link to a pending model, without errors", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await loadPage("#qwen4-35b-a3b");
+    expect(cardIds()).toContain("qwen4-35b-a3b");
+    expect(toggle().checked).toBe(true);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect((scroll.mock.instances[0] as Element).id).toBe("qwen4-35b-a3b");
+
+    // Following another pending link later, and an unknown hash, stay error-free.
+    window.location.hash = "#muse-glimmer-1.5-30b";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect((scroll.mock.instances.at(-1) as Element).id).toBe("muse-glimmer-1.5-30b");
+    window.location.hash = "#no-such-model";
+    expect(() => window.dispatchEvent(new HashChangeEvent("hashchange"))).not.toThrow();
+  });
+
   it("renders each model as an article with its id, a # link and its Best for line", async () => {
     await loadPage();
+    setToggle(true);
     const cards = [...document.querySelectorAll<HTMLElement>("#ai-list > article.ai-model")];
     expect(cards.map((c) => c.id)).toEqual(models.map((m) => m.id));
     for (const [i, card] of cards.entries()) {
@@ -297,6 +467,7 @@ describe("/ai/ page rendering", () => {
     }
 
     await loadPage();
+    setToggle(true);
     const cards = [...document.querySelectorAll<HTMLElement>("#ai-list > article.ai-model")];
     expect(cards).toHaveLength(models.length);
     for (const [i, card] of cards.entries()) {

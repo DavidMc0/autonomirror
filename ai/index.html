@@ -44,7 +44,7 @@
         <span class="notice-icon" aria-hidden="true">i</span>
         <div>
           <p><strong>For the fastest download, use the <code>ant</code> CLI or the Autonomi app.</strong></p>
-          <p>These files are 5–35 GB. The CLI and app talk to the network directly and are much faster than downloading in the browser, which connects over WebRTC. Each file below has a ready-made CLI command and its Autonomi address to copy.</p>
+          <p>These files are 5–36 GB. The CLI and app talk to the network directly and are much faster than downloading in the browser, which connects over WebRTC. Each file below has a ready-made CLI command and its Autonomi address to copy.</p>
         </div>
       </div>
 
@@ -72,6 +72,10 @@
           <label class="ai-filter-label" for="ai-search">Search</label>
           <input id="ai-search" class="input" type="search" placeholder="Model, maker, use or quant, e.g. coding or Q4" autocomplete="off" />
         </div>
+        <label class="ai-pending-toggle" id="pending-toggle-wrap" hidden>
+          <input type="checkbox" id="show-pending" />
+          <span id="show-pending-label">Show upcoming models</span>
+        </label>
         <p class="ai-count faint" id="ai-count" aria-live="polite"></p>
       </section>
 

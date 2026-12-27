@@ -66,28 +66,16 @@
     "sourceUrl": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
     "quants": [
       {
-        "tag": "UD-Q4_K_M",
-        "filename": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
-        "sizeBytes": 35184587040,
-        "quantSourceUrl": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_M",
+        "tag": "Q4_K_M",
+        "filename": "Qwen4-35B-A3B-Q4_K_M.gguf",
+        "sizeBytes": 36078191840,
+        "quantSourceUrl": "https://huggingface.co/lmstudio-community/Qwen4-35B-A3B-GGUF",
         "memoryTierGb": 48,
         "minGpuVramGb": 48,
         "minUnifiedRamGb": 64,
-        "memoryNote": "Fits fully on a 48 GB GPU, or on a Mac or other machine with 64 GB of unified memory. Because only 3B parameters are active per token, it also runs fast on a 16–24 GB GPU when the rest of the model sits in 48–64 GB of system RAM. Download both parts and keep them in the same folder.",
-        "parts": [
-          {
-            "filename": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
-            "sizeBytes": 23664328800,
-            "address": "",
-            "sha256": ""
-          },
-          {
-            "filename": "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
-            "sizeBytes": 11520258240,
-            "address": "",
-            "sha256": ""
-          }
-        ],
+        "memoryNote": "Fits fully on a 48 GB GPU, or on a Mac or other machine with 64 GB of unified memory. Because only 3B parameters are active per token, it also runs fast on a 16–24 GB GPU when the rest of the model sits in 48–64 GB of system RAM.",
+        "address": "",
+        "sha256": "",
         "uploadedBy": "",
         "uploadedAt": ""
       }
