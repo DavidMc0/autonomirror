@@ -1,0 +1,358 @@
+/* ------------------------------------------------------------------ /ai/ model directory */
+
+.ai-intro {
+  margin-bottom: 22px;
+}
+.ai-intro .eyebrow {
+  margin-bottom: 10px;
+}
+
+.ai-speed {
+  margin-bottom: 20px;
+}
+.ai-speed code {
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ filters */
+
+.ai-filters {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.ai-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.ai-filter-label {
+  flex: none;
+  min-width: 92px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.ai-filter-help {
+  margin: -4px 0 0;
+}
+@media (min-width: 640px) {
+  .ai-filter-help {
+    margin-left: 106px;
+  }
+}
+.ai-search-row .input {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+}
+.ai-count {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ model cards */
+
+.ai-list {
+  display: grid;
+  gap: 18px;
+}
+.ai-empty {
+  margin: 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.ai-model-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.ai-model-name {
+  margin: 0;
+  font-size: clamp(19px, 3vw, 23px);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.ai-dev {
+  font-size: 14px;
+}
+
+.ai-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ai-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.ai-badge-moe {
+  border-color: color-mix(in srgb, var(--chunk) 45%, transparent);
+  color: var(--text);
+}
+.ai-badge-dense {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.ai-badge-cap {
+  background: transparent;
+  font-weight: 450;
+}
+.ai-badge-warn {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.ai-source {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+/* ------------------------------------------------------------------ quants */
+
+.ai-quant {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.ai-quant-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ai-quant-tag {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.ai-quant-size {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ai-quant-head .ai-source {
+  margin-left: auto;
+}
+
+.ai-memory {
+  margin-top: 10px;
+}
+.ai-memory-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.ai-mem-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.ai-mem-stat strong {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ai-mem-key {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.ai-memory-note {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.ai-file {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+}
+.ai-file-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.ai-part {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.ai-filename {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.ai-file-size {
+  font-size: 12.5px;
+}
+
+.ai-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.ai-address-label {
+  color: var(--text-faint);
+}
+.ai-address-value {
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ai-actions-all {
+  margin-top: 12px;
+}
+.ai-actions .btn.is-copied {
+  color: var(--ok-text);
+}
+
+.ai-sha {
+  margin: 8px 0 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ai-uploaded {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+}
+
+/* ------------------------------------------------------------------ collapsible sections */
+
+.ai-details {
+  margin-top: 18px;
+}
+.ai-details > summary {
+  width: auto;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ai-details-body {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.ai-details-body h3 {
+  margin: 16px 0 6px;
+  font-size: 14.5px;
+  color: var(--text);
+}
+.ai-details-body h3:first-child {
+  margin-top: 0;
+}
+.ai-details-body p {
+  margin: 0 0 6px;
+}
+.ai-details-body ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.ai-details-body li + li {
+  margin-top: 6px;
+}
+.ai-details-body strong {
+  color: var(--text);
+  font-weight: 650;
+}
+.ai-pre {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  overflow-x: auto;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ submit */
+
+.ai-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin-top: 18px;
+}
+.ai-submit > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.ai-submit-title {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.ai-submit p {
+  margin: 0;
+  font-size: 14px;
+}
+
+@media (max-width: 480px) {
+  .ai-quant {
+    padding: 12px;
+  }
+  .ai-actions .btn {
+    flex: 1 1 auto;
+  }
+  .ai-filter-label {
+    min-width: 100%;
+  }
+}
+
+/* Same disclosure style as the download page's "How this works". */
+.how > summary {
+  cursor: pointer;
+  list-style: none;
+  width: max-content;
+}
+.how > summary::-webkit-details-marker {
+  display: none;
+}
+.how > summary::after {
+  content: "+";
+  margin-left: 8px;
+}
+.how[open] > summary::after {
+  content: "–";
+}
+
+/* Let long disclosure titles wrap on very narrow phones. */
+.ai-details > summary {
+  max-width: 100%;
+}
+.ai-pre {
+  max-width: 100%;
+}

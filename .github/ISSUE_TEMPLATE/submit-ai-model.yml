@@ -1,0 +1,94 @@
+name: Submit an AI model
+description: Suggest an open-weights model (GGUF) stored on Autonomi for the /ai/ model directory.
+title: "[AI model]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a model. Before it's listed, the SHA-256 is compared with the official Hugging Face file, and the Autonomi address is checked to make sure it downloads the same file.
+  - type: input
+    id: model-name
+    attributes:
+      label: Model name
+      description: As published by the developer, e.g. "Qwen3.8 27B".
+      placeholder: Qwen3.8 27B
+    validations:
+      required: true
+  - type: dropdown
+    id: architecture
+    attributes:
+      label: Architecture
+      options:
+        - Dense
+        - MoE (mixture of experts)
+    validations:
+      required: true
+  - type: input
+    id: quant-tag
+    attributes:
+      label: Quant tag
+      placeholder: Q4_K_M
+    validations:
+      required: true
+  - type: textarea
+    id: filename
+    attributes:
+      label: Exact filename
+      description: The exact .gguf file name. If the model is split into parts, list every part, one per line.
+      placeholder: Qwen3.8-27B-Q4_K_M.gguf
+    validations:
+      required: true
+  - type: input
+    id: file-size
+    attributes:
+      label: File size
+      description: Exact size in bytes if you can (e.g. from `ls -l` or `stat`), otherwise in GB.
+      placeholder: "17442399968"
+    validations:
+      required: true
+  - type: textarea
+    id: memory
+    attributes:
+      label: GPU / RAM requirements
+      description: Minimum GPU VRAM, and minimum unified or system RAM (e.g. for a Mac). Mention anything special, such as MoE offload.
+      placeholder: "12 GB GPU VRAM, or 16 GB unified RAM"
+    validations:
+      required: true
+  - type: textarea
+    id: address
+    attributes:
+      label: Autonomi address
+      description: The 64-character address of the uploaded public file. For split models, give the address of each part.
+    validations:
+      required: true
+  - type: input
+    id: hf-url
+    attributes:
+      label: Official Hugging Face URL
+      description: The developer's model page, plus the quantiser's repo if different (e.g. unsloth, bartowski, ggml-org).
+      placeholder: https://huggingface.co/Qwen/Qwen3.8-27B
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence
+      description: Must allow redistribution.
+      placeholder: Apache 2.0
+    validations:
+      required: true
+  - type: textarea
+    id: sha256
+    attributes:
+      label: SHA-256 hash
+      description: From `sha256sum <filename>`, `shasum -a 256 <filename>` or `Get-FileHash <filename>`. For split models, give the hash of each part.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: The file was uploaded publicly to Autonomi, and its licence allows redistribution.
+          required: true

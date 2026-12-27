@@ -1,0 +1,187 @@
+[
+  {
+    "id": "muse-glimmer-1.5-30b",
+    "name": "Muse Glimmer 1.5 30B",
+    "developer": "Meta",
+    "architecture": "dense",
+    "paramsLabel": "30B",
+    "context": "1M+",
+    "capabilities": [
+      "coding",
+      "agents",
+      "reasoning"
+    ],
+    "license": "Apache 2.0 + usage policy",
+    "sourceUrl": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B",
+    "quants": [
+      {
+        "tag": "UD-Q4_K_XL",
+        "filename": "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+        "sizeBytes": 15686273120,
+        "quantSourceUrl": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF",
+        "memoryTierGb": 24,
+        "minGpuVramGb": 24,
+        "minUnifiedRamGb": 32,
+        "memoryNote": "Fits fully on a 24 GB GPU, or on a Mac or other machine with 32 GB of unified memory. On a 16 GB GPU with 16 GB or more of system RAM it still runs, more slowly, with part of the model offloaded to RAM.",
+        "address": "",
+        "sha256": "",
+        "uploadedBy": "",
+        "uploadedAt": ""
+      },
+      {
+        "tag": "UD-IQ3_M",
+        "filename": "Muse-Glimmer-1.5-30B-UD-IQ3_M.gguf",
+        "sizeBytes": 13354025248,
+        "quantSourceUrl": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF",
+        "memoryTierGb": 16,
+        "minGpuVramGb": 16,
+        "minUnifiedRamGb": 24,
+        "memoryNote": "Smaller 3-bit quant for 16 GB GPUs, or Macs and other machines with 24 GB of unified memory. A tight fit on a 16 GB Mac, because the system needs some memory too. Slightly lower quality than the 4-bit quant.",
+        "address": "",
+        "sha256": "",
+        "uploadedBy": "",
+        "uploadedAt": ""
+      }
+    ]
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "name": "Qwen4 35B-A3B",
+    "developer": "Alibaba",
+    "architecture": "moe",
+    "paramsLabel": "35B",
+    "activeParamsLabel": "3B active",
+    "context": "1M",
+    "capabilities": [
+      "vision",
+      "coding",
+      "agents"
+    ],
+    "license": "Apache 2.0",
+    "sourceUrl": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "quants": [
+      {
+        "tag": "UD-Q4_K_M",
+        "filename": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+        "sizeBytes": 35184587040,
+        "quantSourceUrl": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_M",
+        "memoryTierGb": 48,
+        "minGpuVramGb": 48,
+        "minUnifiedRamGb": 64,
+        "memoryNote": "Fits fully on a 48 GB GPU, or on a Mac or other machine with 64 GB of unified memory. Because only 3B parameters are active per token, it also runs fast on a 16–24 GB GPU when the rest of the model sits in 48–64 GB of system RAM. Download both parts and keep them in the same folder.",
+        "parts": [
+          {
+            "filename": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+            "sizeBytes": 23664328800,
+            "address": "",
+            "sha256": ""
+          },
+          {
+            "filename": "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+            "sizeBytes": 11520258240,
+            "address": "",
+            "sha256": ""
+          }
+        ],
+        "uploadedBy": "",
+        "uploadedAt": ""
+      }
+    ]
+  },
+  {
+    "id": "qwen3.8-27b",
+    "name": "Qwen3.8 27B",
+    "developer": "Alibaba",
+    "architecture": "dense",
+    "paramsLabel": "27B",
+    "context": "256K",
+    "capabilities": [
+      "all-rounder",
+      "writing",
+      "vision"
+    ],
+    "license": "Apache 2.0",
+    "sourceUrl": "https://huggingface.co/Qwen/Qwen3.8-27B",
+    "quants": [
+      {
+        "tag": "Q4_K_M",
+        "filename": "Qwen3.8-27B-Q4_K_M.gguf",
+        "sizeBytes": 17442399968,
+        "quantSourceUrl": "https://huggingface.co/bartowski/Qwen3.8-27B-GGUF",
+        "memoryTierGb": 24,
+        "minGpuVramGb": 24,
+        "minUnifiedRamGb": 32,
+        "memoryNote": "Fits fully on a 24 GB GPU, or on a Mac or other machine with 32 GB of unified memory. Leave a few GB free for the context window.",
+        "address": "",
+        "sha256": "",
+        "uploadedBy": "",
+        "uploadedAt": ""
+      }
+    ]
+  },
+  {
+    "id": "gemma-4-12b",
+    "name": "Gemma 4 12B",
+    "developer": "Google",
+    "architecture": "dense",
+    "paramsLabel": "12B",
+    "context": "256K",
+    "capabilities": [
+      "multimodal",
+      "text",
+      "image",
+      "audio"
+    ],
+    "license": "Apache 2.0",
+    "sourceUrl": "https://huggingface.co/google/gemma-4-12B-it",
+    "quants": [
+      {
+        "tag": "Q4_K_M",
+        "filename": "gemma-4-12B-it-Q4_K_M.gguf",
+        "sizeBytes": 7662533088,
+        "quantSourceUrl": "https://huggingface.co/bartowski/gemma-4-12B-it-GGUF",
+        "memoryTierGb": 16,
+        "minGpuVramGb": 12,
+        "minUnifiedRamGb": 16,
+        "memoryNote": "Fits on a 12 GB GPU, or on a Mac or other machine with 16 GB of unified memory. Image and audio input also need the separate mmproj file, which isn't listed here yet.",
+        "address": "",
+        "sha256": "",
+        "uploadedBy": "",
+        "uploadedAt": ""
+      }
+    ]
+  },
+  {
+    "id": "gemma-4-e4b",
+    "name": "Gemma 4 E4B",
+    "developer": "Google",
+    "architecture": "dense",
+    "paramsLabel": "E4B (about 8B with embeddings)",
+    "context": "128K",
+    "capabilities": [
+      "lightweight",
+      "multimodal",
+      "text",
+      "image",
+      "audio"
+    ],
+    "license": "Apache 2.0",
+    "sourceUrl": "https://huggingface.co/google/gemma-4-E4B-it",
+    "quants": [
+      {
+        "tag": "Q4_K_M",
+        "filename": "gemma-4-E4B-it-Q4_K_M.gguf",
+        "sizeBytes": 4977171584,
+        "quantSourceUrl": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF",
+        "memoryTierGb": 8,
+        "minGpuVramGb": 8,
+        "minUnifiedRamGb": 8,
+        "memoryNote": "Fits on an 8 GB GPU, or on a laptop or Mac with 8–16 GB of unified memory. 16 GB gives comfortable room for longer conversations. Image and audio input also need the separate mmproj file, which isn't listed here yet.",
+        "address": "",
+        "sha256": "",
+        "uploadedBy": "",
+        "uploadedAt": ""
+      }
+    ]
+  }
+]

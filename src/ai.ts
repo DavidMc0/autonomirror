@@ -1,0 +1,227 @@
+import "./styles.css";
+import "./generator.css";
+import "./ai.css";
+import catalogue from "./data/ai-models.json";
+import {
+  antDownloadCommands,
+  browserDownloadUrl,
+  filterModels,
+  isAvailable,
+  MEMORY_TIERS,
+  quantFiles,
+  validateCatalogue,
+  type AiModel,
+  type Architecture,
+  type FilteredModel,
+  type Filters,
+  type MemoryTier,
+  type ModelPart,
+  type ModelQuant,
+} from "./lib/ai-models";
+import { formatBytes, formatExactBytes } from "./lib/format";
+import { $, bindCopy } from "./lib/ui";
+import { initThemeToggle } from "./lib/theme";
+
+initThemeToggle();
+
+const models = catalogue as AiModel[];
+const problems = validateCatalogue(catalogue);
+if (problems.length) console.warn("ai-models.json has problems:", problems);
+
+const filters: Filters = { architecture: "all", memoryTier: "all", search: "" };
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function badge(text: string, kind = ""): HTMLSpanElement {
+  return el("span", `ai-badge${kind ? ` ai-badge-${kind}` : ""}`, text);
+}
+
+function copyButton(label: string, getText: () => string, primary = false): HTMLButtonElement {
+  const button = el("button", `btn btn-sm${primary ? " btn-primary" : ""}`, label);
+  button.type = "button";
+  button.dataset.copyLabel = label;
+  bindCopy(button, getText);
+  return button;
+}
+
+const PENDING_HINT = "Upload pending: this file isn't on Autonomi yet.";
+
+function disabledButton(label: string, primary = false): HTMLButtonElement {
+  const button = el("button", `btn btn-sm${primary ? " btn-primary" : ""}`, label);
+  button.type = "button";
+  button.disabled = true;
+  button.title = PENDING_HINT;
+  button.setAttribute("aria-label", `${label} (upload pending)`);
+  return button;
+}
+
+function archLabel(model: AiModel): string {
+  return model.architecture === "moe"
+    ? `MoE · ${model.paramsLabel} total, ${model.activeParamsLabel}`
+    : `Dense · ${model.paramsLabel}`;
+}
+
+function fileBlock(quant: ModelQuant, file: ModelPart, index: number, total: number): HTMLElement {
+  const block = el("div", "ai-file");
+  const available = isAvailable(quant);
+
+  const head = el("div", "ai-file-head");
+  if (total > 1) head.append(el("span", "ai-part", `Part ${index + 1} of ${total}`));
+  const name = el("code", "ai-filename", file.filename);
+  name.title = formatExactBytes(file.sizeBytes);
+  head.append(name, el("span", "faint ai-file-size", formatBytes(file.sizeBytes)));
+  block.append(head);
+
+  const addr = el("div", "ai-address");
+  addr.append(el("span", "ai-address-label", "Autonomi address"));
+  if (file.address) {
+    const code = el("code", "ai-address-value", file.address);
+    code.title = "Paste this address into the Autonomi app to download the file.";
+    addr.append(code);
+  } else {
+    addr.append(el("span", "ai-address-value faint", "Not uploaded yet"));
+  }
+  block.append(addr);
+
+  const actions = el("div", "ai-actions");
+  if (available) {
+    if (total === 1) actions.append(copyButton("Copy ant CLI command", () => antDownloadCommands(quant), true));
+    actions.append(copyButton("Copy Autonomi address", () => file.address));
+    const url = browserDownloadUrl(file);
+    if (url) {
+      const link = el("a", "btn btn-sm", "Browser download");
+      link.href = url;
+      link.title = "Opens the Autonomirror download page. Slower than the CLI or app for multi-GB files.";
+      link.append(el("span", "btn-meta", "· slower"));
+      actions.append(link);
+    }
+    if (file.sha256) actions.append(copyButton("Copy SHA-256", () => file.sha256));
+  } else {
+    if (total === 1) actions.append(disabledButton("Copy ant CLI command", true));
+    actions.append(disabledButton("Copy Autonomi address"), disabledButton("Browser download · slower"));
+  }
+  block.append(actions);
+
+  if (file.sha256) {
+    const sha = el("p", "ai-sha faint");
+    sha.append("SHA-256 ", el("code", "", file.sha256));
+    block.append(sha);
+  }
+  return block;
+}
+
+function quantBlock(model: AiModel, quant: ModelQuant): HTMLElement {
+  const box = el("div", "ai-quant");
+  const files = quantFiles(quant);
+  const available = isAvailable(quant);
+
+  const head = el("div", "ai-quant-head");
+  head.append(el("span", "ai-quant-tag mono", quant.tag));
+  head.append(el("span", "ai-quant-size", formatBytes(quant.sizeBytes)));
+  if (files.length > 1) head.append(badge(`${files.length} parts`));
+  if (!available) head.append(badge("Upload pending", "warn"));
+  if (quant.quantSourceUrl) {
+    const src = el("a", "ai-source", "Source file ↗");
+    src.href = quant.quantSourceUrl;
+    src.target = "_blank";
+    src.rel = "noopener";
+    head.append(src);
+  }
+  box.append(head);
+
+  const mem = el("div", "ai-memory");
+  const stats = el("div", "ai-memory-stats");
+  const gpu = el("span", "ai-mem-stat");
+  gpu.append(el("span", "ai-mem-key", "GPU VRAM"), el("strong", "", `${quant.minGpuVramGb} GB+`));
+  const uni = el("span", "ai-mem-stat");
+  uni.append(el("span", "ai-mem-key", "Unified / system RAM"), el("strong", "", `${quant.minUnifiedRamGb} GB+`));
+  stats.append(gpu, uni);
+  if (model.architecture === "moe") stats.append(badge("MoE: offloads to RAM well", "moe"));
+  mem.append(stats, el("p", "ai-memory-note", quant.memoryNote));
+  box.append(mem);
+
+  if (files.length > 1 && available) {
+    const all = el("div", "ai-actions ai-actions-all");
+    all.append(copyButton(`Copy ant CLI commands (all ${files.length} parts)`, () => antDownloadCommands(quant), true));
+    box.append(all);
+  }
+
+  files.forEach((file, i) => box.append(fileBlock(quant, file, i, files.length)));
+
+  if (quant.uploadedBy) {
+    box.append(el("p", "ai-uploaded faint", `Uploaded by ${quant.uploadedBy}${quant.uploadedAt ? ` on ${quant.uploadedAt}` : ""}`));
+  }
+  return box;
+}
+
+function modelCard({ model, quants }: FilteredModel): HTMLElement {
+  const card = el("article", "card card-pad ai-model");
+  card.setAttribute("aria-labelledby", `model-${model.id}`);
+
+  const head = el("div", "ai-model-head");
+  const title = el("h2", "ai-model-name", model.name);
+  title.id = `model-${model.id}`;
+  head.append(title, el("span", "ai-dev muted", `by ${model.developer}`));
+  card.append(head);
+
+  const meta = el("div", "ai-badges");
+  meta.append(badge(archLabel(model), model.architecture));
+  meta.append(badge(`${model.context} context`));
+  meta.append(badge(model.license));
+  for (const cap of model.capabilities) meta.append(badge(cap, "cap"));
+  const src = el("a", "ai-source", "Model card on Hugging Face ↗");
+  src.href = model.sourceUrl;
+  src.target = "_blank";
+  src.rel = "noopener";
+  meta.append(src);
+  card.append(meta);
+
+  for (const q of quants) card.append(quantBlock(model, q));
+  return card;
+}
+
+function render(): void {
+  const list = $("ai-list");
+  const shown = filterModels(models, filters);
+  list.replaceChildren(...shown.map(modelCard));
+  $("ai-empty").hidden = shown.length > 0;
+
+  const files = shown.reduce((n, m) => n + m.quants.length, 0);
+  const totalFiles = models.reduce((n, m) => n + m.quants.length, 0);
+  $("ai-count").textContent =
+    files === totalFiles
+      ? `${models.length} models · ${totalFiles} files`
+      : `Showing ${shown.length} of ${models.length} models · ${files} of ${totalFiles} files`;
+}
+
+function bindRadios(groupId: string, onChange: (value: string) => void): void {
+  $(groupId).addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.matches("input[type=radio]")) onChange(input.value);
+  });
+}
+
+bindRadios("arch-filter", (v) => {
+  filters.architecture = v === "moe" || v === "dense" ? (v as Architecture) : "all";
+  render();
+});
+bindRadios("mem-filter", (v) => {
+  const n = Number(v);
+  filters.memoryTier = (MEMORY_TIERS as readonly number[]).includes(n) ? (n as MemoryTier) : "all";
+  render();
+});
+$<HTMLInputElement>("ai-search").addEventListener("input", (e) => {
+  filters.search = (e.target as HTMLInputElement).value;
+  render();
+});
+
+render();

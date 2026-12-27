@@ -35,6 +35,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, "index.html"),
         download: resolve(import.meta.dirname, "d/index.html"),
+        ai: resolve(import.meta.dirname, "ai/index.html"),
       },
     },
   },
