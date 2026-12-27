@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>AI Models on Autonomi · Autonomirror</title>
+    <meta name="description" content="Download open-weights AI models (GGUF) from a permanent mirror on the Autonomi network. Free, no account or rate limits, SHA-256 verified against the official Hugging Face weights." />
+    <meta name="theme-color" content="#0a1020" />
+    <script>
+      // Apply the saved or system theme before first paint to avoid a flash.
+      (function () {
+        var saved;
+        try { saved = localStorage.getItem("theme"); } catch (e) {}
+        var theme = saved === "light" || saved === "dark" ? saved : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f3f5f9" : "#0a1020";
+      })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e91337'/%3E%3Cpath d='M16 8v12m-5-5 5 5 5-5M10 24h12' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="Autonomi Download Button, make your own">
+        <span class="brand-mark" aria-hidden="true">⬇</span>
+        <span>Autonomirror <span class="brand-sub">· AI models</span></span>
+      </a>
+      <div class="topbar-actions">
+        <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Switch to light mode" title="Switch to light mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" /></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" /></svg>
+        </button>
+        <a class="topbar-link" href="../"><span class="label-long">Download Button generator</span><span class="label-short">Generator</span></a>
+      </div>
+    </header>
+
+    <main class="wide ai">
+      <section class="gen-intro ai-intro">
+        <p class="eyebrow">Stored on Autonomi</p>
+        <h1 class="gen-title">AI models</h1>
+        <p class="gen-lede ai-lede">A hand-picked set of open-weights models (GGUF), kept as a permanent mirror on the Autonomi network. Downloads are free, with no account or rate limits, and every file is SHA-256 verified against the official Hugging Face weights.</p>
+      </section>
+
+      <div class="notice notice-info ai-speed" role="note">
+        <span class="notice-icon" aria-hidden="true">i</span>
+        <div>
+          <p><strong>For the fastest download, use the <code>ant</code> CLI or the Autonomi app.</strong></p>
+          <p>These files are 5–35 GB. The CLI and app talk to the network directly and are much faster than downloading in the browser, which connects over WebRTC. Each file below has a ready-made CLI command and its Autonomi address to copy.</p>
+        </div>
+      </div>
+
+      <section class="card card-pad ai-filters" aria-label="Filter models">
+        <div class="ai-filter-row">
+          <span class="ai-filter-label" id="arch-label">Architecture</span>
+          <div class="seg seg-sm" role="radiogroup" aria-labelledby="arch-label" id="arch-filter">
+            <label><input type="radio" name="arch" value="all" checked /><span>All</span></label>
+            <label><input type="radio" name="arch" value="moe" /><span>MoE</span></label>
+            <label><input type="radio" name="arch" value="dense" /><span>Dense</span></label>
+          </div>
+        </div>
+        <div class="ai-filter-row">
+          <span class="ai-filter-label" id="mem-label">Your memory</span>
+          <div class="seg seg-sm" role="radiogroup" aria-labelledby="mem-label" aria-describedby="mem-help" id="mem-filter">
+            <label><input type="radio" name="mem" value="all" checked /><span>All</span></label>
+            <label><input type="radio" name="mem" value="8" /><span>8 GB</span></label>
+            <label><input type="radio" name="mem" value="16" /><span>16 GB</span></label>
+            <label><input type="radio" name="mem" value="24" /><span>24–32 GB</span></label>
+            <label><input type="radio" name="mem" value="48" /><span>48–64 GB</span></label>
+          </div>
+        </div>
+        <p class="hint ai-filter-help" id="mem-help">Pick the memory of your graphics card (GPU VRAM), or of your Mac or laptop if it shares memory (unified RAM). You'll see the files that fit in that much memory, plus everything that fits in less.</p>
+        <div class="ai-filter-row ai-search-row">
+          <label class="ai-filter-label" for="ai-search">Search</label>
+          <input id="ai-search" class="input" type="search" placeholder="Model, maker, use or quant, e.g. coding or Q4" autocomplete="off" />
+        </div>
+        <p class="ai-count faint" id="ai-count" aria-live="polite"></p>
+      </section>
+
+      <div class="ai-list" id="ai-list"></div>
+      <p class="ai-empty card card-pad" id="ai-empty" hidden>No models match these filters. Try "All" memory or clear the search.</p>
+
+      <details class="card card-pad how ai-details">
+        <summary class="how-title">Memory guide (GPU VRAM vs RAM)</summary>
+        <div class="ai-details-body">
+          <ul>
+            <li><strong>Dedicated GPU (most PCs):</strong> the model runs fastest when all of it fits in the graphics card's own memory (VRAM). Your normal system RAM matters less, except when part of the model is offloaded to it.</li>
+            <li><strong>Unified memory (Macs, and many laptops):</strong> the GPU and the system share one pool of RAM. macOS lets the GPU use roughly two thirds to three quarters of it, so a 32 GB Mac comfortably runs models up to about 20 GB.</li>
+            <li><strong>Leave headroom:</strong> keep about 2–4 GB free for the operating system and the context window. Long conversations and long documents use more memory, so the figures here assume a moderate context.</li>
+            <li><strong>MoE vs dense:</strong> a Mixture-of-Experts (MoE) model such as Qwen4 35B-A3B only uses a few of its parameters for each word (3B of 35B). If it doesn't fit in VRAM, the rest can sit in system RAM and it still runs fast. A dense model uses all of its parameters every time, so offloading it to RAM slows it down a lot.</li>
+            <li><strong>Smaller quants:</strong> a 3-bit quant is smaller and fits in less memory, with a small loss in quality compared with 4-bit.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="card card-pad how ai-details">
+        <summary class="how-title">How to download, verify &amp; run</summary>
+        <div class="ai-details-body">
+          <h3>1. Download with the <code>ant</code> CLI (fastest)</h3>
+          <p>Install the <a href="https://docs.autonomi.com/developers/cli/use-the-cli" target="_blank" rel="noopener"><code>ant</code> command-line tool</a> (or get the binaries from the <a href="https://github.com/WithAutonomi/ant-client/releases" target="_blank" rel="noopener">GitHub releases</a>). <strong>You don't need a wallet, ANT tokens, or a running node to download.</strong></p>
+          <ol class="ai-steps">
+            <li>
+              <strong>Check that <code>ant</code> works</strong> by downloading a tiny public test file, <code>Welcome.md</code> (under 1 KB):
+              <pre class="ai-pre"><code>ant file download 52af8a181c6171f8e12896ca734cdf60839c3b324dfbeadf857226dfc7cb453b -o Welcome.md</code></pre>
+            </li>
+            <li>
+              <strong>Download a model.</strong> Each file above has a <strong>Copy ant CLI command</strong> button with its own command ready to paste. It looks like this, where <code>-o</code> sets the name the file is saved as:
+              <pre class="ai-pre"><code>ant file download &lt;address&gt; -o &lt;filename&gt;</code></pre>
+            </li>
+          </ol>
+          <p class="muted">These commands are for <code>ant</code> 0.3.13; if yours complains, check <code>ant file download --help</code>. If a model is split into parts, run the command for each part and keep the parts in the same folder.</p>
+
+          <h3>2. Download with the Autonomi app (no terminal needed)</h3>
+          <p>If you'd rather not use a terminal, use the desktop <a href="https://autonomi.com" target="_blank" rel="noopener">Autonomi app</a>. Click <strong>Copy Autonomi address</strong> on any file above, open the app, paste the address into its Download option, and save the file. As with the CLI, you don't need a wallet, tokens or a running node to download.</p>
+
+          <h3>3. Download in the browser</h3>
+          <p>The "Browser download" link opens the normal Autonomirror download page. Nothing to install, but it's slower for multi-GB files and works best in desktop Chrome or Edge.</p>
+
+          <h3>4. Verify the file</h3>
+          <p>Compare the file's SHA-256 fingerprint with the one listed here. They must match exactly.</p>
+          <pre class="ai-pre"><code># macOS
+shasum -a 256 &lt;filename&gt;
+
+# Linux
+sha256sum &lt;filename&gt;
+
+# Windows (PowerShell)
+Get-FileHash &lt;filename&gt; -Algorithm SHA256</code></pre>
+
+          <h3>5. Run the model</h3>
+          <ul>
+            <li><strong>LM Studio:</strong> drag the <code>.gguf</code> file into the app, or put it in its models folder, then load it from the model picker.</li>
+            <li><strong>llama.cpp:</strong> run <code>llama-cli -m &lt;filename&gt;</code> or <code>llama-server -m &lt;filename&gt;</code>. For a split model, point it at the first part.</li>
+            <li><strong>Ollama:</strong> create a file named <code>Modelfile</code> containing <code>FROM ./&lt;filename&gt;</code>, then run <code>ollama create my-model -f Modelfile</code>.</li>
+          </ul>
+        </div>
+      </details>
+
+      <section class="card card-pad ai-submit">
+        <div>
+          <h2 class="ai-submit-title">Want another model listed?</h2>
+          <p class="muted">Community members can upload models to Autonomi and suggest them here. Include the Autonomi address, the official Hugging Face link and the file's SHA-256, so it can be checked against the original before it's listed.</p>
+        </div>
+        <a class="btn btn-primary" href="https://github.com/DavidMc0/autonomirror/issues/new?template=submit-ai-model.yml" target="_blank" rel="noopener">Submit a model ↗</a>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <a href="../">Download Button generator</a><span class="sep">·</span>Downloads are free and come from the Autonomi network<span class="sep">·</span>Powered by
+      <a href="https://autonomi.com/?ref=download-button-demo" target="_blank" rel="noopener">Autonomi</a>
+    </footer>
+
+    <script type="module" src="/src/ai.ts"></script>
+  </body>
+</html>
