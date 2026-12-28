@@ -141,10 +141,10 @@
         "minGpuVramGb": 12,
         "minUnifiedRamGb": 16,
         "memoryNote": "Fits on a 12 GB GPU, or on a Mac or other machine with 16 GB of unified memory. Image and audio input also need the separate mmproj file, which isn't listed here yet.",
-        "address": "",
-        "sha256": "",
-        "uploadedBy": "",
-        "uploadedAt": ""
+        "address": "946b36856732b42ffd704da27ed3f177a32dcac37a8dd049a732438e7126467b",
+        "sha256": "3962624dcd25b947d889dc9ae1bf275b61db6cd4dbe694057f34fffef1671509",
+        "uploadedBy": "DavidMc0",
+        "uploadedAt": "2026-12-28"
       }
     ]
   },
