@@ -25,10 +25,12 @@ export interface ModelQuant {
   /** Total size in bytes (all parts together). */
   sizeBytes: number;
   quantSourceUrl?: string;
-  /** Smallest memory-filter tier this quant belongs to: 8, 16, 24 or 48. */
+  /** Smallest memory-filter tier this quant belongs to: 4 (phone-sized), 8, 16, 24 or 48. */
   memoryTierGb: number;
   minGpuVramGb: number;
   minUnifiedRamGb: number;
+  /** Minimum phone RAM in GB, e.g. 4 for Qwen3.5 2B. Set only on quants that run well on a phone. */
+  phoneMinRamGb?: number;
   memoryNote: string;
   /** Single-file quants only. Split quants carry the address on each part. */
   address?: string;
@@ -60,11 +62,16 @@ export interface AiModel {
 
 export const MEMORY_TIERS = [8, 16, 24, 48] as const;
 export type MemoryTier = (typeof MEMORY_TIERS)[number];
+/** Tiers a quant may declare. 4 is for phone-sized models, which the 8 GB filter also shows. */
+export const QUANT_MEMORY_TIERS = [4, ...MEMORY_TIERS] as const;
+
+/** The "Your memory" choice: every tier, only phone-capable quants, or a tier and everything smaller. */
+export type MemoryFilter = MemoryTier | "all" | "phone";
 
 export interface Filters {
   architecture: Architecture | "all";
-  /** Show quants whose tier is at most this. "all" shows every tier. */
-  memoryTier: MemoryTier | "all";
+  /** Show quants whose tier is at most this. "all" shows every tier; "phone" shows quants that run on a phone. */
+  memoryTier: MemoryFilter;
   search: string;
   /**
    * Include quants whose upload is still pending (no Autonomi address yet).
@@ -81,6 +88,11 @@ const SHA256_RE = /^[0-9a-f]{64}$/;
 export function quantFiles(q: ModelQuant): ModelPart[] {
   if (q.parts?.length) return q.parts;
   return [{ filename: q.filename, sizeBytes: q.sizeBytes, address: q.address ?? "", sha256: q.sha256 ?? "" }];
+}
+
+/** True if the quant is marked as running on a phone (phoneMinRamGb set). */
+export function isPhoneCapable(q: ModelQuant): boolean {
+  return typeof q.phoneMinRamGb === "number" && q.phoneMinRamGb > 0;
 }
 
 /** True once every file of the quant has an Autonomi address. */
@@ -126,7 +138,9 @@ function matchesSearch(model: AiModel, quant: ModelQuant, search: string): boole
 export function quantMatches(model: AiModel, quant: ModelQuant, f: Filters): boolean {
   if (!f.showPending && !isAvailable(quant)) return false;
   if (f.architecture !== "all" && model.architecture !== f.architecture) return false;
-  if (f.memoryTier !== "all" && quant.memoryTierGb > f.memoryTier) return false;
+  if (f.memoryTier === "phone") {
+    if (!isPhoneCapable(quant)) return false;
+  } else if (f.memoryTier !== "all" && quant.memoryTierGb > f.memoryTier) return false;
   return matchesSearch(model, quant, f.search);
 }
 
@@ -189,10 +203,11 @@ export function validateCatalogue(data: unknown): string[] {
       }
       if (typeof q.filename === "string" && !q.filename.endsWith(".gguf")) errors.push(`${qat}: filename must end in .gguf`);
       if (!posInt(q.sizeBytes)) errors.push(`${qat}: sizeBytes must be a positive integer`);
-      if (!(MEMORY_TIERS as readonly unknown[]).includes(q.memoryTierGb)) errors.push(`${qat}: memoryTierGb must be one of ${MEMORY_TIERS.join(", ")}`);
+      if (!(QUANT_MEMORY_TIERS as readonly unknown[]).includes(q.memoryTierGb)) errors.push(`${qat}: memoryTierGb must be one of ${QUANT_MEMORY_TIERS.join(", ")}`);
       for (const key of ["minGpuVramGb", "minUnifiedRamGb"]) {
         if (!posInt(q[key])) errors.push(`${qat}: ${key} must be a positive integer`);
       }
+      if (q.phoneMinRamGb !== undefined && !posInt(q.phoneMinRamGb)) errors.push(`${qat}: phoneMinRamGb must be a positive integer when present`);
       if (typeof q.uploadedBy !== "string" || typeof q.uploadedAt !== "string") errors.push(`${qat}: uploadedBy and uploadedAt must be strings`);
       if (q.uploadedAt !== "" && !(typeof q.uploadedAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(q.uploadedAt))) errors.push(`${qat}: uploadedAt must be YYYY-MM-DD or empty`);
 

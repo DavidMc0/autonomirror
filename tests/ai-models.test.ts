@@ -8,6 +8,7 @@ import {
   filterModels,
   hasPendingQuant,
   isAvailable,
+  isPhoneCapable,
   quantFiles,
   validateCatalogue,
   type AiModel,
@@ -54,15 +55,18 @@ describe("ai-models.json schema", () => {
     expect(validateCatalogue(catalogue)).toEqual([]);
   });
 
-  it("has the 5-model, 6-file starter catalogue", () => {
+  it("has the 8-model, 9-file catalogue, with the 3 phone models last", () => {
     expect(models.map((m) => m.name)).toEqual([
       "Muse Glimmer 1.5 30B",
       "Qwen4 35B-A3B",
       "Qwen3.8 27B",
       "Gemma 4 12B",
       "Gemma 4 E4B",
+      "Qwen3.5 2B",
+      "Gemma 4 E2B",
+      "Qwen3.5 4B",
     ]);
-    expect(models.flatMap((m) => m.quants)).toHaveLength(6);
+    expect(models.flatMap((m) => m.quants)).toHaveLength(9);
     expect(models.filter((m) => m.architecture === "moe").map((m) => m.name)).toEqual(["Qwen4 35B-A3B"]);
   });
 
@@ -116,34 +120,34 @@ describe("architecture filter", () => {
 
   it("shows only dense models", () => {
     const r = filterModels(models, { ...all, architecture: "dense" });
-    expect(names(r)).toEqual(["Muse Glimmer 1.5 30B", "Qwen3.8 27B", "Gemma 4 12B", "Gemma 4 E4B"]);
-    expect(tags(r)).toHaveLength(5);
+    expect(names(r)).toEqual(["Muse Glimmer 1.5 30B", "Qwen3.8 27B", "Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
+    expect(tags(r)).toHaveLength(8);
   });
 
   it("shows everything for all", () => {
-    expect(filterModels(models, all)).toHaveLength(5);
+    expect(filterModels(models, all)).toHaveLength(8);
   });
 });
 
 describe("memory tier filter", () => {
-  it("8 GB shows only the smallest model", () => {
-    expect(names(filterModels(models, { ...all, memoryTier: 8 }))).toEqual(["Gemma 4 E4B"]);
+  it("8 GB shows Gemma 4 E4B and the phone-sized models", () => {
+    expect(names(filterModels(models, { ...all, memoryTier: 8 }))).toEqual(["Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
   });
 
   it("16 GB adds the 12B model and the smaller Glimmer quant", () => {
     const r = filterModels(models, { ...all, memoryTier: 16 });
-    expect(names(r)).toEqual(["Muse Glimmer 1.5 30B", "Gemma 4 12B", "Gemma 4 E4B"]);
-    expect(tags(r)).toEqual(["UD-IQ3_M", "Q4_K_M", "Q4_K_M"]);
+    expect(names(r)).toEqual(["Muse Glimmer 1.5 30B", "Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
+    expect(tags(r)).toEqual(["UD-IQ3_M", "Q4_K_M", "Q4_K_M", "Q4_K_M", "UD-Q4_K_XL", "Q4_K_M"]);
   });
 
   it("24–32 GB adds the 24 GB quants but not the 48 GB MoE", () => {
     const r = filterModels(models, { ...all, memoryTier: 24 });
     expect(names(r)).not.toContain("Qwen4 35B-A3B");
-    expect(tags(r)).toHaveLength(5);
+    expect(tags(r)).toHaveLength(8);
   });
 
   it("48–64 GB shows every file", () => {
-    expect(tags(filterModels(models, { ...all, memoryTier: 48 }))).toHaveLength(6);
+    expect(tags(filterModels(models, { ...all, memoryTier: 48 }))).toHaveLength(9);
   });
 
   it("combines with the architecture filter", () => {
@@ -154,15 +158,15 @@ describe("memory tier filter", () => {
 
 describe("search filter", () => {
   it("matches model name, case-insensitively", () => {
-    expect(names(filterModels(models, { ...all, search: "gemma" }))).toEqual(["Gemma 4 12B", "Gemma 4 E4B"]);
+    expect(names(filterModels(models, { ...all, search: "gemma" }))).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Gemma 4 E2B"]);
   });
 
   it("matches developer", () => {
-    expect(names(filterModels(models, { ...all, search: "alibaba" }))).toEqual(["Qwen4 35B-A3B", "Qwen3.8 27B"]);
+    expect(names(filterModels(models, { ...all, search: "alibaba" }))).toEqual(["Qwen4 35B-A3B", "Qwen3.8 27B", "Qwen3.5 2B", "Qwen3.5 4B"]);
   });
 
   it("matches capabilities", () => {
-    expect(names(filterModels(models, { ...all, search: "audio" }))).toEqual(["Gemma 4 12B", "Gemma 4 E4B"]);
+    expect(names(filterModels(models, { ...all, search: "audio" }))).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Gemma 4 E2B"]);
   });
 
   it("matches a quant tag and keeps only that quant", () => {
@@ -172,12 +176,12 @@ describe("search filter", () => {
   });
 
   it("requires every word to match", () => {
-    expect(names(filterModels(models, { ...all, search: "google audio" }))).toEqual(["Gemma 4 12B", "Gemma 4 E4B"]);
+    expect(names(filterModels(models, { ...all, search: "google audio" }))).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Gemma 4 E2B"]);
     expect(filterModels(models, { ...all, search: "google coding" })).toEqual([]);
   });
 
   it("ignores surrounding whitespace", () => {
-    expect(filterModels(models, { ...all, search: "   " })).toHaveLength(5);
+    expect(filterModels(models, { ...all, search: "   " })).toHaveLength(8);
   });
 });
 
@@ -284,8 +288,8 @@ describe("hiding upcoming (upload pending) models", () => {
   });
 
   it("includes pending quants when showPending is on", () => {
-    expect(filterModels(models, all)).toHaveLength(5);
-    expect(tags(filterModels(models, all))).toHaveLength(6);
+    expect(filterModels(models, all)).toHaveLength(8);
+    expect(tags(filterModels(models, all))).toHaveLength(9);
   });
 
   it("combines with the other filters", () => {
@@ -316,12 +320,84 @@ describe("hiding upcoming (upload pending) models", () => {
       "qwen4-35b-a3b",
       "qwen3.8-27b",
       "gemma-4-12b",
+      "qwen3.5-2b",
+      "gemma-4-e2b",
+      "qwen3.5-4b",
     ]);
-    expect(countPendingQuants(models)).toBe(5);
+    expect(countPendingQuants(models)).toBe(8);
     const done = clone();
     for (const q of done.flatMap((m) => m.quants)) if (!q.parts) q.address = A;
     expect(done.filter(hasPendingQuant)).toEqual([]);
     expect(countPendingQuants(done)).toBe(0);
+  });
+});
+
+describe("phone models and the Phone filter", () => {
+  const phone = { ...all, memoryTier: "phone" } as const;
+  const byId = (id: string) => models.find((m) => m.id === id)!;
+
+  it("lists the 3 verified phone GGUFs with Apache 2.0 licences and empty addresses", () => {
+    const expected = [
+      { id: "qwen3.5-2b", filename: "Qwen3.5-2B-Q4_K_M.gguf", sizeBytes: 1280835840, source: "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF", tier: 4, phoneRam: 4 },
+      { id: "gemma-4-e2b", filename: "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf", sizeBytes: 2620370976, source: "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF", tier: 8, phoneRam: 6 },
+      { id: "qwen3.5-4b", filename: "Qwen3.5-4B-Q4_K_M.gguf", sizeBytes: 2740937888, source: "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF", tier: 8, phoneRam: 8 },
+    ];
+    for (const e of expected) {
+      const m = byId(e.id);
+      expect(m.architecture).toBe("dense");
+      expect(m.license).toBe("Apache 2.0");
+      expect(m.licenseUrl).toBe("https://www.apache.org/licenses/LICENSE-2.0");
+      expect(m.summary).toBeTruthy();
+      expect(m.quants).toHaveLength(1);
+      const q = m.quants[0];
+      expect(q.filename).toBe(e.filename);
+      expect(q.sizeBytes).toBe(e.sizeBytes);
+      expect(q.quantSourceUrl).toBe(e.source);
+      expect(q.memoryTierGb).toBe(e.tier);
+      expect(q.phoneMinRamGb).toBe(e.phoneRam);
+      expect(q.minGpuVramGb).toBeGreaterThan(0);
+      expect(q.minUnifiedRamGb).toBeGreaterThan(0);
+      expect(q.memoryNote).toMatch(/phone/i);
+      expect(q.memoryNote).toMatch(/laptop or PC/);
+      expect(q.address).toBe("");
+      expect(q.sha256).toBe("");
+      expect(isAvailable(q)).toBe(false);
+    }
+    expect(validateCatalogue(catalogue)).toEqual([]);
+  });
+
+  it("marks the live Gemma 4 E4B as phone-capable on 12 GB+ phones", () => {
+    const q = byId("gemma-4-e4b").quants[0];
+    expect(q.phoneMinRamGb).toBe(12);
+    expect(q.memoryNote).toContain("It also fits 12–16 GB flagship phones.");
+    expect(isPhoneCapable(q)).toBe(true);
+  });
+
+  it("only marks phone-capable quants", () => {
+    const capable = models.filter((m) => m.quants.some(isPhoneCapable)).map((m) => m.id);
+    expect(capable).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+  });
+
+  it("Phone shows every phone-capable quant once upcoming models are included", () => {
+    expect(names(filterModels(models, phone))).toEqual(["Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
+  });
+
+  it("Phone shows only the live Gemma 4 E4B by default while the smaller phone models are pending", () => {
+    expect(names(filterModels(models, { ...phone, showPending: false }))).toEqual(["Gemma 4 E4B"]);
+  });
+
+  it("Phone combines with architecture and search", () => {
+    expect(filterModels(models, { ...phone, architecture: "moe" })).toEqual([]);
+    expect(names(filterModels(models, { ...phone, architecture: "dense" }))).toHaveLength(4);
+    expect(names(filterModels(models, { ...phone, search: "qwen" }))).toEqual(["Qwen3.5 2B", "Qwen3.5 4B"]);
+  });
+
+  it("rejects a phoneMinRamGb that isn't a positive integer", () => {
+    for (const bad of [0, -4, 4.5, "4"]) {
+      const c = clone() as unknown as { quants: Record<string, unknown>[] }[];
+      c[5].quants[0].phoneMinRamGb = bad;
+      expect(validateCatalogue(c).some((e) => e.includes("phoneMinRamGb must be a positive integer"))).toBe(true);
+    }
   });
 });
 
@@ -353,8 +429,8 @@ describe("/ai/ page rendering", () => {
     const wrap = document.querySelector<HTMLElement>("#pending-toggle-wrap")!;
     expect(wrap.hidden).toBe(false);
     expect(toggle().checked).toBe(false);
-    expect(document.querySelector("#show-pending-label")!.textContent).toBe("Show upcoming models (4)");
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 model (5 upcoming hidden)");
+    expect(document.querySelector("#show-pending-label")!.textContent).toBe("Show upcoming models (7)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 model (8 upcoming hidden)");
   });
 
   it("reveals the upcoming models when the toggle is checked, and hides them again when unchecked", async () => {
@@ -362,11 +438,11 @@ describe("/ai/ page rendering", () => {
     setToggle(true);
     expect(cardIds()).toEqual(models.map((m) => m.id));
     expect(document.querySelectorAll(".ai-badge-warn").length).toBeGreaterThan(0);
-    expect(document.querySelector("#ai-count")!.textContent).toBe("5 models · 6 files");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("8 models · 9 files");
 
     setToggle(false);
     expect(cardIds()).toEqual(["gemma-4-e4b"]);
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 model (5 upcoming hidden)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 model (8 upcoming hidden)");
   });
 
   it("keeps the other filters working while upcoming models are shown or hidden", async () => {
@@ -377,10 +453,10 @@ describe("/ai/ page rendering", () => {
     expect(cardIds()).toEqual([]);
     expect(document.querySelector<HTMLElement>("#ai-empty")!.hidden).toBe(false);
     expect(document.querySelector("#ai-empty")!.textContent).toContain("Show upcoming models");
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 0 models (2 upcoming hidden)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 0 models (4 upcoming hidden)");
 
     setToggle(true);
-    expect(cardIds()).toEqual(["qwen4-35b-a3b", "qwen3.8-27b"]);
+    expect(cardIds()).toEqual(["qwen4-35b-a3b", "qwen3.8-27b", "qwen3.5-2b", "qwen3.5-4b"]);
     expect(document.querySelector<HTMLElement>("#ai-empty")!.hidden).toBe(true);
   });
 
@@ -390,7 +466,8 @@ describe("/ai/ page rendering", () => {
     eight.checked = true;
     eight.dispatchEvent(new Event("change", { bubbles: true }));
     expect(cardIds()).toEqual(["gemma-4-e4b"]);
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 of 1 live model");
+    // The 3 phone models fit in 8 GB but are still upcoming, so they are counted as hidden.
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 model (3 upcoming hidden)");
   });
 
   it("reveals upcoming models for a direct link to a pending model, without errors", async () => {
@@ -497,5 +574,75 @@ describe("/ai/ page rendering", () => {
     const badPolicy = clone();
     badPolicy[0].usagePolicyUrl = "javascript:alert(1)";
     expect(validateCatalogue(badPolicy).some((e) => e.includes("usagePolicyUrl must be an https:// URL"))).toBe(true);
+  });
+
+  describe("Phone filter on the page", () => {
+    const memOptions = () => [...document.querySelectorAll<HTMLInputElement>("#mem-filter input")].map((i) => [i.value, i.parentElement!.textContent!.trim()]);
+    function pickMemory(value: string): void {
+      const input = document.querySelector<HTMLInputElement>(`#mem-filter input[value="${value}"]`)!;
+      input.checked = true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    const phonePills = (card: Element) => [...card.querySelectorAll(".ai-mem-phone")].map((p) => p.textContent);
+
+    it("puts Phone right after All in the Your memory control and mentions it in the hint", async () => {
+      await loadPage();
+      expect(memOptions()).toEqual([
+        ["all", "All"],
+        ["phone", "Phone"],
+        ["8", "8 GB"],
+        ["16", "16 GB"],
+        ["24", "24–32 GB"],
+        ["48", "48–64 GB"],
+      ]);
+      expect(document.querySelector("#mem-help")!.textContent).toContain("On an iPhone or Android phone, pick Phone.");
+    });
+
+    it("shows the live Gemma 4 E4B with its phone RAM pill when Phone is picked", async () => {
+      await loadPage();
+      pickMemory("phone");
+      expect(cardIds()).toEqual(["gemma-4-e4b"]);
+      const card = document.querySelector("#gemma-4-e4b")!;
+      expect(phonePills(card)).toEqual(["Phone: 12 GB+ RAM"]);
+      const stats = [...card.querySelectorAll(".ai-memory-stats .ai-mem-stat")].map((s) => s.textContent);
+      expect(stats).toEqual(["GPU VRAM8 GB+", "Unified / system RAM8 GB+", "Phone: 12 GB+ RAM"]);
+
+      pickMemory("all");
+      expect(cardIds()).toEqual(["gemma-4-e4b"]);
+    });
+
+    it("shows all 4 phone-capable models with their phone RAM pills when upcoming models are shown", async () => {
+      await loadPage();
+      setToggle(true);
+      pickMemory("phone");
+      expect(cardIds()).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+      const pills = cardIds().map((id) => phonePills(document.getElementById(id)!));
+      expect(pills).toEqual([["Phone: 12 GB+ RAM"], ["Phone: 4 GB+ RAM"], ["Phone: 6 GB+ RAM"], ["Phone: 8 GB+ RAM"]]);
+      // Cards that aren't phone-capable never get the pill.
+      pickMemory("all");
+      expect(phonePills(document.getElementById("qwen4-35b-a3b")!)).toEqual([]);
+      expect(document.querySelectorAll(".ai-mem-phone")).toHaveLength(4);
+    });
+
+    it("tells phone visitors about the 1–3 GB browser download and how to run a model on a phone", async () => {
+      await loadPage();
+      const speed = document.querySelector(".ai-speed")!.textContent!;
+      expect(speed).toContain("These files are 1–36 GB.");
+      expect(speed).not.toContain("5–36 GB");
+      expect(speed).toContain("For the small 1–3 GB phone models, the Browser download link works well right on a phone.");
+
+      const memory = [...document.querySelectorAll("details.ai-details")].find((d) => d.textContent!.includes("Memory guide"))!;
+      const phoneBullet = [...memory.querySelectorAll("li")].find((li) => li.textContent!.startsWith("Phones (iPhone & Android):"))!;
+      expect(phoneBullet.textContent).toContain("aim for a file under 1.5 GB on a 4–6 GB phone (Qwen3.5 2B)");
+      expect(phoneBullet.textContent).toContain("up to ~5 GB on a 12–16 GB flagship (Gemma 4 E4B)");
+
+      const guide = [...document.querySelectorAll("details.ai-details")].find((d) => d.textContent!.includes("How to download"))!;
+      const headings = [...guide.querySelectorAll("h3")].map((h) => h.textContent);
+      expect(headings.indexOf("Running on a phone (iPhone & Android)")).toBe(headings.indexOf("5. Run the model") + 1);
+      expect(guide.textContent).toContain("tap Browser download on the model card");
+      expect(guide.textContent).toContain("phones don't run the ant CLI");
+      expect(guide.textContent).toContain("PocketPal AI");
+      expect(guide.textContent).toContain("Models → + → Add Local Model");
+    });
   });
 });
