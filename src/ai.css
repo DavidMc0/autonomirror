@@ -240,6 +240,13 @@
   color: var(--text-muted);
   font-size: 12px;
 }
+.ai-mem-phone {
+  border-color: color-mix(in srgb, var(--accent, #e91337) 40%, var(--border));
+}
+.ai-mem-phone .ai-mem-key {
+  color: var(--text);
+  font-weight: 600;
+}
 .ai-memory-note {
   margin: 8px 0 0;
   font-size: 13.5px;

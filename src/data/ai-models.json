@@ -175,11 +175,117 @@
         "memoryTierGb": 8,
         "minGpuVramGb": 8,
         "minUnifiedRamGb": 8,
-        "memoryNote": "Fits on an 8 GB GPU, or on a laptop or Mac with 8–16 GB of unified memory. 16 GB gives comfortable room for longer conversations. Image and audio input also need the separate mmproj file, which isn't listed here yet.",
+        "phoneMinRamGb": 12,
+        "memoryNote": "Fits on an 8 GB GPU, or on a laptop or Mac with 8–16 GB of unified memory. 16 GB gives comfortable room for longer conversations. Image and audio input also need the separate mmproj file, which isn't listed here yet. It also fits 12–16 GB flagship phones.",
         "address": "08d13bbb7b176d0a983035f856a18f5479e79cdc8d850ebe7a0be968c006c7c9",
         "sha256": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
         "uploadedBy": "DavidMc0",
         "uploadedAt": "2026-12-27"
+      }
+    ]
+  },
+  {
+    "id": "qwen3.5-2b",
+    "name": "Qwen3.5 2B",
+    "summary": "Smallest pick for phones — runs on older or budget 4–6 GB phones (iPhone 12/13, mid-range Android) and stays fast.",
+    "developer": "Alibaba",
+    "architecture": "dense",
+    "paramsLabel": "2B",
+    "context": "256K",
+    "capabilities": [
+      "phone",
+      "lightweight",
+      "vision"
+    ],
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "sourceUrl": "https://huggingface.co/Qwen/Qwen3.5-2B",
+    "quants": [
+      {
+        "tag": "Q4_K_M",
+        "filename": "Qwen3.5-2B-Q4_K_M.gguf",
+        "sizeBytes": 1280835840,
+        "quantSourceUrl": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF",
+        "memoryTierGb": 4,
+        "minGpuVramGb": 4,
+        "minUnifiedRamGb": 4,
+        "phoneMinRamGb": 4,
+        "memoryNote": "On a phone, fits 4–6 GB of RAM (older or budget iPhone and Android). On a laptop or PC it runs easily with 4 GB of GPU VRAM or 4–8 GB of RAM. Image input also needs the separate mmproj file, which isn't listed here yet.",
+        "address": "",
+        "sha256": "",
+        "uploadedBy": "",
+        "uploadedAt": ""
+      }
+    ]
+  },
+  {
+    "id": "gemma-4-e2b",
+    "name": "Gemma 4 E2B",
+    "summary": "Google's phone model, trained for 4-bit — a great default for 6–8 GB+ phones such as iPhone 15, Pixel 8 or Galaxy S22.",
+    "developer": "Google",
+    "architecture": "dense",
+    "paramsLabel": "E2B (about 5B with embeddings)",
+    "context": "128K",
+    "capabilities": [
+      "phone",
+      "lightweight",
+      "multimodal",
+      "text",
+      "image",
+      "audio"
+    ],
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "sourceUrl": "https://huggingface.co/google/gemma-4-E2B-it",
+    "quants": [
+      {
+        "tag": "UD-Q4_K_XL",
+        "filename": "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
+        "sizeBytes": 2620370976,
+        "quantSourceUrl": "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF",
+        "memoryTierGb": 8,
+        "minGpuVramGb": 6,
+        "minUnifiedRamGb": 8,
+        "phoneMinRamGb": 6,
+        "memoryNote": "On a phone, fits 6–8 GB of RAM or more. On a laptop or PC it runs with 6 GB of GPU VRAM or 8 GB of unified memory. Image and audio input also need the separate mmproj file, which isn't listed here yet.",
+        "address": "",
+        "sha256": "",
+        "uploadedBy": "",
+        "uploadedAt": ""
+      }
+    ]
+  },
+  {
+    "id": "qwen3.5-4b",
+    "name": "Qwen3.5 4B",
+    "summary": "Strongest general phone model — best for 8–12 GB phones such as iPhone 15 Pro, 16 or 17 and flagship Android, with a thinking mode.",
+    "developer": "Alibaba",
+    "architecture": "dense",
+    "paramsLabel": "4B",
+    "context": "256K",
+    "capabilities": [
+      "phone",
+      "reasoning",
+      "vision"
+    ],
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "sourceUrl": "https://huggingface.co/Qwen/Qwen3.5-4B",
+    "quants": [
+      {
+        "tag": "Q4_K_M",
+        "filename": "Qwen3.5-4B-Q4_K_M.gguf",
+        "sizeBytes": 2740937888,
+        "quantSourceUrl": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF",
+        "memoryTierGb": 8,
+        "minGpuVramGb": 6,
+        "minUnifiedRamGb": 8,
+        "phoneMinRamGb": 8,
+        "memoryNote": "On a phone, fits 8–12 GB of RAM (recent iPhone Pro and flagship Android). On a laptop or PC it runs with 6 GB of GPU VRAM or 8 GB of unified memory. Image input also needs the separate mmproj file, which isn't listed here yet.",
+        "address": "",
+        "sha256": "",
+        "uploadedBy": "",
+        "uploadedAt": ""
       }
     ]
   }

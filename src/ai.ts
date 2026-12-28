@@ -9,6 +9,7 @@ import {
   filterModels,
   hasPendingQuant,
   isAvailable,
+  isPhoneCapable,
   MEMORY_TIERS,
   quantFiles,
   validateCatalogue,
@@ -16,6 +17,7 @@ import {
   type Architecture,
   type FilteredModel,
   type Filters,
+  type MemoryFilter,
   type MemoryTier,
   type ModelPart,
   type ModelQuant,
@@ -179,6 +181,12 @@ function quantBlock(model: AiModel, quant: ModelQuant): HTMLElement {
   const uni = el("span", "ai-mem-stat");
   uni.append(el("span", "ai-mem-key", "Unified / system RAM"), el("strong", "", `${quant.minUnifiedRamGb} GB+`));
   stats.append(gpu, uni);
+  if (isPhoneCapable(quant)) {
+    const phone = el("span", "ai-mem-stat ai-mem-phone");
+    phone.title = "Runs on an iPhone or Android phone with this much RAM. See the memory guide.";
+    phone.append(el("span", "ai-mem-key", "Phone: "), el("strong", "", `${quant.phoneMinRamGb} GB+ RAM`));
+    stats.append(phone);
+  }
   if (model.architecture === "moe") stats.append(badge("MoE: offloads to RAM well", "moe"));
   mem.append(stats, el("p", "ai-memory-note", quant.memoryNote));
   box.append(mem);
@@ -284,7 +292,8 @@ bindRadios("arch-filter", (v) => {
 });
 bindRadios("mem-filter", (v) => {
   const n = Number(v);
-  filters.memoryTier = (MEMORY_TIERS as readonly number[]).includes(n) ? (n as MemoryTier) : "all";
+  const choice: MemoryFilter = v === "phone" ? "phone" : (MEMORY_TIERS as readonly number[]).includes(n) ? (n as MemoryTier) : "all";
+  filters.memoryTier = choice;
   render();
 });
 $<HTMLInputElement>("ai-search").addEventListener("input", (e) => {
