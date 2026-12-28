@@ -70,7 +70,7 @@ describe("ai-models.json schema", () => {
     expect(models.filter((m) => m.architecture === "moe").map((m) => m.name)).toEqual(["Qwen4 35B-A3B"]);
   });
 
-  it("makes Gemma 4 E4B, Gemma 4 12B, Qwen3.5 2B and Gemma 4 E2B available while the other uploads are pending", () => {
+  it("makes Gemma 4 E4B, Gemma 4 12B, Qwen3.5 2B, Gemma 4 E2B and Qwen3.5 4B available while the other uploads are pending", () => {
     const live = {
       "gemma-4-E4B-it-Q4_K_M.gguf": {
         address: "08d13bbb7b176d0a983035f856a18f5479e79cdc8d850ebe7a0be968c006c7c9",
@@ -90,6 +90,11 @@ describe("ai-models.json schema", () => {
       "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf": {
         address: "4748246ba2634ea36f0a5523dd152126d0a30e7138e07e2165ea712547d9b7d2",
         sha256: "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889",
+        uploadedAt: "2026-12-28",
+      },
+      "Qwen3.5-4B-Q4_K_M.gguf": {
+        address: "64832827c216ff0949fb42ec0a7f5e75b029be5a5e5fa177131f7ba6becfb001",
+        sha256: "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
         uploadedAt: "2026-12-28",
       },
     } as const;
@@ -306,7 +311,7 @@ describe("Qwen4 35B-A3B single-file quant", () => {
 describe("hiding upcoming (upload pending) models", () => {
   it("leaves pending quants out by default and keeps only live ones", () => {
     const r = filterModels(models, liveOnly);
-    expect(names(r)).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B"]);
+    expect(names(r)).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
     expect(r.flatMap((m) => m.quants).every(isAvailable)).toBe(true);
   });
 
@@ -324,9 +329,9 @@ describe("hiding upcoming (upload pending) models", () => {
   it("hides a split quant until every part is uploaded, and drops a model with no visible quants", () => {
     const c = withSplitQuant();
     c[1].quants[0].parts![0].address = A;
-    expect(names(filterModels(c, liveOnly))).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B"]);
+    expect(names(filterModels(c, liveOnly))).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
     c[1].quants[0].parts![1].address = B;
-    expect(names(filterModels(c, liveOnly))).toEqual(["Qwen4 35B-A3B", "Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B"]);
+    expect(names(filterModels(c, liveOnly))).toEqual(["Qwen4 35B-A3B", "Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
   });
 
   it("keeps a model's live quants while hiding its pending ones", () => {
@@ -342,9 +347,8 @@ describe("hiding upcoming (upload pending) models", () => {
       "muse-glimmer-1.5-30b",
       "qwen4-35b-a3b",
       "qwen3.8-27b",
-      "qwen3.5-4b",
     ]);
-    expect(countPendingQuants(models)).toBe(5);
+    expect(countPendingQuants(models)).toBe(4);
     const done = clone();
     for (const q of done.flatMap((m) => m.quants)) if (!q.parts) q.address = A;
     expect(done.filter(hasPendingQuant)).toEqual([]);
@@ -387,6 +391,10 @@ describe("phone models and the Phone filter", () => {
         expect(q.address).toBe("4748246ba2634ea36f0a5523dd152126d0a30e7138e07e2165ea712547d9b7d2");
         expect(q.sha256).toBe("e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889");
         expect(isAvailable(q)).toBe(true);
+      } else if (e.id === "qwen3.5-4b") {
+        expect(q.address).toBe("64832827c216ff0949fb42ec0a7f5e75b029be5a5e5fa177131f7ba6becfb001");
+        expect(q.sha256).toBe("00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4");
+        expect(isAvailable(q)).toBe(true);
       } else {
         expect(q.address).toBe("");
         expect(q.sha256).toBe("");
@@ -412,8 +420,8 @@ describe("phone models and the Phone filter", () => {
     expect(names(filterModels(models, phone))).toEqual(["Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
   });
 
-  it("Phone shows the live Gemma 4 E4B, Qwen3.5 2B and Gemma 4 E2B by default while the other phone models are pending", () => {
-    expect(names(filterModels(models, { ...phone, showPending: false }))).toEqual(["Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B"]);
+  it("Phone shows the live Gemma 4 E4B, Qwen3.5 2B, Gemma 4 E2B and Qwen3.5 4B by default", () => {
+    expect(names(filterModels(models, { ...phone, showPending: false }))).toEqual(["Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
   });
 
   it("Phone combines with architecture and search", () => {
@@ -453,14 +461,14 @@ describe("/ai/ page rendering", () => {
 
   it("hides upcoming models by default and offers a 'Show upcoming models' toggle", async () => {
     await loadPage();
-    expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b"]);
+    expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
     expect(document.querySelectorAll(".ai-badge-warn")).toHaveLength(0);
     expect(document.body.textContent).not.toContain("Upload pending");
     const wrap = document.querySelector<HTMLElement>("#pending-toggle-wrap")!;
     expect(wrap.hidden).toBe(false);
     expect(toggle().checked).toBe(false);
-    expect(document.querySelector("#show-pending-label")!.textContent).toBe("Show upcoming models (4)");
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 4 models (5 upcoming hidden)");
+    expect(document.querySelector("#show-pending-label")!.textContent).toBe("Show upcoming models (3)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 5 models (4 upcoming hidden)");
   });
 
   it("reveals the upcoming models when the toggle is checked, and hides them again when unchecked", async () => {
@@ -471,8 +479,8 @@ describe("/ai/ page rendering", () => {
     expect(document.querySelector("#ai-count")!.textContent).toBe("8 models · 9 files");
 
     setToggle(false);
-    expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b"]);
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 4 models (5 upcoming hidden)");
+    expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 5 models (4 upcoming hidden)");
   });
 
   it("keeps the other filters working while upcoming models are shown or hidden", async () => {
@@ -480,9 +488,9 @@ describe("/ai/ page rendering", () => {
     const search = document.querySelector<HTMLInputElement>("#ai-search")!;
     search.value = "qwen";
     search.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(cardIds()).toEqual(["qwen3.5-2b"]);
+    expect(cardIds()).toEqual(["qwen3.5-2b", "qwen3.5-4b"]);
     expect(document.querySelector<HTMLElement>("#ai-empty")!.hidden).toBe(true);
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 1 model (3 upcoming hidden)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 2 models (2 upcoming hidden)");
 
     setToggle(true);
     expect(cardIds()).toEqual(["qwen4-35b-a3b", "qwen3.8-27b", "qwen3.5-2b", "qwen3.5-4b"]);
@@ -494,9 +502,9 @@ describe("/ai/ page rendering", () => {
     const eight = document.querySelector<HTMLInputElement>('#mem-filter input[value="8"]')!;
     eight.checked = true;
     eight.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(cardIds()).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b"]);
-    // Qwen3.5 4B fits in 8 GB but is still upcoming, so it is counted as hidden.
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 3 models (1 upcoming hidden)");
+    expect(cardIds()).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+    // Qwen3.5 4B fits in 8 GB and is now live, so nothing upcoming is hidden here.
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 4 of 4 live models");
   });
 
   it("reveals upcoming models for a direct link to a pending model, without errors", async () => {
@@ -627,17 +635,17 @@ describe("/ai/ page rendering", () => {
       expect(document.querySelector("#mem-help")!.textContent).toContain("On an iPhone or Android phone, pick Phone.");
     });
 
-    it("shows the live Gemma 4 E4B with its phone RAM pill when Phone is picked", async () => {
+    it("shows the live phone models with their phone RAM pills when Phone is picked", async () => {
       await loadPage();
       pickMemory("phone");
-      expect(cardIds()).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b"]);
+      expect(cardIds()).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
       const card = document.querySelector("#gemma-4-e4b")!;
       expect(phonePills(card)).toEqual(["Phone: 12 GB+ RAM"]);
       const stats = [...card.querySelectorAll(".ai-memory-stats .ai-mem-stat")].map((s) => s.textContent);
       expect(stats).toEqual(["GPU VRAM8 GB+", "Unified / system RAM8 GB+", "Phone: 12 GB+ RAM"]);
 
       pickMemory("all");
-      expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b"]);
+      expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
     });
 
     it("shows all 4 phone-capable models with their phone RAM pills when upcoming models are shown", async () => {
