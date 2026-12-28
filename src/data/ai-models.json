@@ -248,10 +248,10 @@
         "minUnifiedRamGb": 8,
         "phoneMinRamGb": 6,
         "memoryNote": "On a phone, fits 6–8 GB of RAM or more. On a laptop or PC it runs with 6 GB of GPU VRAM or 8 GB of unified memory. Image and audio input also need the separate mmproj file, which isn't listed here yet.",
-        "address": "",
-        "sha256": "",
-        "uploadedBy": "",
-        "uploadedAt": ""
+        "address": "4748246ba2634ea36f0a5523dd152126d0a30e7138e07e2165ea712547d9b7d2",
+        "sha256": "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889",
+        "uploadedBy": "DavidMc0",
+        "uploadedAt": "2026-12-28"
       }
     ]
   },
