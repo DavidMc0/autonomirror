@@ -211,10 +211,10 @@
         "minUnifiedRamGb": 4,
         "phoneMinRamGb": 4,
         "memoryNote": "On a phone, fits 4–6 GB of RAM (older or budget iPhone and Android). On a laptop or PC it runs easily with 4 GB of GPU VRAM or 4–8 GB of RAM. Image input also needs the separate mmproj file, which isn't listed here yet.",
-        "address": "",
-        "sha256": "",
-        "uploadedBy": "",
-        "uploadedAt": ""
+        "address": "59b1644da19516a5654e1e9960fc3d9c9b9b26bcf17d612dbf087c0018f8e5b1",
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+        "uploadedBy": "DavidMc0",
+        "uploadedAt": "2026-12-28"
       }
     ]
   },
