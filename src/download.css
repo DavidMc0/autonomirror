@@ -325,6 +325,7 @@
 
 .player {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   margin-top: 14px;
 }
@@ -333,6 +334,41 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface-2);
+}
+
+.player-screen {
+  position: relative;
+  display: grid;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-height: 70vh;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: #000;
+  overflow: hidden;
+}
+.player-screen video {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  cursor: pointer;
+}
+.player-screen.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40px;
+  height: 40px;
+  margin: auto;
+  border: 3px solid #fff;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+  pointer-events: none;
+}
+.player-note {
+  margin-bottom: 8px;
 }
 
 /* Full width, with a tall touch area around the thin track. */
@@ -380,13 +416,17 @@
   font-size: 13px;
 }
 
-/* The empty first column balances the speed menu, so Play stays centred. */
+/* The first column holds Fullscreen for video. It balances the speed menu, so Play stays centred. */
 .player-buttons {
   display: grid;
   grid-template-columns: 1fr auto auto auto 1fr;
   align-items: center;
   gap: 12px;
   margin-top: 8px;
+}
+#player-fullscreen {
+  grid-column: 1;
+  justify-self: start;
 }
 #player-back {
   grid-column: 2;
@@ -481,12 +521,25 @@
   text-align: center;
   font-size: 13px;
 }
-@media (max-width: 400px) {
+@media (max-width: 440px) {
   .player-controls {
     padding: 12px;
   }
   .player-buttons {
-    gap: 6px;
+    gap: 2px;
+  }
+  .player-btn:not(.player-play) {
+    width: 40px;
+    height: 48px;
+  }
+  .player-play,
+  .player-play:hover:not(:disabled) {
+    width: 54px;
+    height: 54px;
+    margin: 0 3px;
+  }
+  .player-speed select {
+    padding: 4px 2px;
   }
 }
 

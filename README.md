@@ -17,7 +17,7 @@ This is a community tech demo built on [`@withautonomi/ant-browser-sdk`](https:/
    Or switch to **Upload a file**: pick or drop a file, see the exact storage price, then pay from a browser wallet such as MetaMask. Storage is paid in ANT on Arbitrum One, plus a little ETH on Arbitrum for network fees. Once stored, the address and name fill in and the embed code is ready. Uploads are remembered in the browser so a paid upload isn't lost if the tab closes.
 2. **The button** is an ordinary link to the download page. It never loads the SDK on your site, so it works anywhere links do: websites, CMSs, READMEs and forums.
 3. **The download page (`/d/`)** connects to the network as soon as it opens. When the visitor clicks Download, it fetches every encrypted chunk directly from the nodes storing them, verifies each chunk and the whole file (BLAKE3), and saves the file. Chromium browsers show a save dialog; other browsers use a normal download.
-4. **Audio player.** For MP3, M4A, M4B, AAC, WAV, FLAC, OGG and Opus files the download page also offers **Stream in audio player**, which plays the file as it's fetched, without downloading it first. It has a full-width slider, 10-second skips and playback speeds. For these files the generator can also make a Stream button, alone or beside the Download button.
+4. **Audio and video player.** For MP3, M4A, M4B, AAC, WAV, FLAC, OGG and Opus audio, and MP4, M4V, MOV and WebM video, the download page also offers a player, which plays the file as it's fetched, without downloading it first. It has a full-width slider, 10-second skips and playback speeds. For these files the generator can also make a Stream button, alone or beside the Download button.
 
 ### Download link format
 
@@ -30,7 +30,7 @@ https://<host>/d/?a=<address>&n=<file name>&s=<size in bytes>
 | `a` | yes | 64 lowercase hex characters: a public file's DataMap address. |
 | `n` | recommended | File name. The network doesn't store names, so the link carries it. It's sanitised on arrival. |
 | `s` | optional | Size shown before connecting. It's replaced by the verified size from the network. |
-| `p` | optional | `1` opens the audio player straight away, for files the page can play. |
+| `p` | optional | `1` opens the player straight away, for files the page can play. |
 
 The generator also accepts `/?a=…&n=…` to open with the form already filled in.
 
@@ -49,7 +49,7 @@ npm run preview   # serve dist/
 ```
 index.html          generator page         src/generator.ts, src/generator.css
 d/index.html        download page          src/download.ts,  src/download.css
-                                           src/player.ts (audio player)
+                                           src/player.ts (audio and video player)
 src/lib/            address, params, format, snippets, progress, client, ui helpers
 src/styles.css      shared theme (dark and light, following the system setting)
 tests/              unit tests for src/lib
@@ -88,6 +88,7 @@ Buttons keep working wherever the page is hosted, as long as the domain they poi
 
 ## Known limits
 
+- **Video streaming depends on the browser and the connection.** H.264 MP4 plays almost everywhere, but some browsers can't show HEVC, which many phones record. Browser downloads have measured about 2–4 MB/s, so very high-bitrate video, such as 4K, may pause to load.
 - **Audio streaming depends on the browser.** Older versions of Safari can't play OGG or Opus, so the page offers only the download there. Some variable-bitrate MP3s don't record their length, so the time and slider can be wrong. The upload form spots these and offers to add the length before payment, without re-encoding.
 - **Experimental.** The SDK and protocol are early. The SDK version is pinned, and a network upgrade may require updating it.
 - **Large files need Chrome or Edge on a computer.** Those browsers stream downloads of any size straight to disk. Firefox, Safari and phones hold the whole file in memory, so they stop at 1 GB, and phones get a warning above 300 MB. Uploads are limited to 1 GB.

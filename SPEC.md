@@ -21,7 +21,6 @@ Hand this file to Claude Code as the build brief. Target: a static site, buildab
 - Card/fiat payments, accounts, databases, analytics (payments beyond the wallet wait for the roadmap in section 15).
 - Downloads over 1 GB in browsers without the save picker (Firefox, Safari, phones). They get a clear message pointing to Chrome or Edge on a computer. See section 14.
 - Private files / DataMaps, archives (directory uploads).
-- Streaming video. Audio streams in the page (section 7, "Audio player").
 - Any backend. Everything is static files for now. The server-side uploads (section 14) and payments layer (section 15) are roadmap items, not current work.
 
 ---
@@ -77,7 +76,7 @@ https://<demo-host>/d/?a=<address>&n=<file name>&s=<size in bytes>
 | `a` | yes | 64 lowercase hex characters |
 | `n` | recommended | File name for saving and display; URL-encoded. Default `autonomi-<first 8 hex>.bin` |
 | `s` | optional | Size in bytes, for display before connecting. The page replaces it with the verified size from the DataMap. |
-| `p` | optional | `1` marks a stream link: the audio player goes above the Download button and opens by itself. Ignored if the page can't play the file. |
+| `p` | optional | `1` marks a stream link: the player goes above the Download button and opens by itself. Ignored if the page can't play the file. |
 
 Validate everything read from the URL: `a` must match `^[0-9a-f]{64}$`. Sanitise `n` (strip `/ \ : * ? " < > |` and control characters, cap at 200 chars). Insert text with `textContent` only, never `innerHTML`.
 
@@ -210,18 +209,20 @@ Expose `controller.abort()` as a Cancel button while downloading.
 
 Close the client on `pagehide`.
 
-**Audio player:**
+**Audio and video player:**
 
-- Formats: `.mp3`, `.m4a`, `.m4b`, `.aac`, `.wav`, `.flac`, `.ogg`, `.oga` and `.opus`, listed in `src/lib/media.ts`. WMA and AIFF are left out because most browsers can't play them. If the visitor's browser can't play a format (`canPlayType()`), the page doesn't offer the player, and a stream link says so and offers the download.
-
-- When the file name has one of those extensions and `getBrowserCapabilities().operations.media` is available, show "Stream in audio player" under the Download button. It opens a player with a full-width slider, back and forward 10 seconds, and speeds from 0.5× to 3×. Phones also get lock-screen controls where the browser supports them.
+- Audio formats: `.mp3`, `.m4a`, `.m4b`, `.aac`, `.wav`, `.flac`, `.ogg`, `.oga` and `.opus`, listed in `src/lib/media.ts`. WMA and AIFF are left out because most browsers can't play them. If the visitor's browser can't play a format (`canPlayType()`), the page doesn't offer the player, and a stream link says so and offers the download.
+- Video formats: `.mp4`, `.m4v`, `.mov` and `.webm`. MKV and AVI are left out because browsers play them patchily or not at all. `.mov` is served as `video/mp4`, because Chrome refuses it under its own type.
+- Video uses the same controls under a video frame, plus Fullscreen, which switches to the browser's own controls. Tapping the picture plays or pauses.
+- The file name doesn't say which codec a video uses. If the browser can decode only the sound (typically HEVC from phones), the page says so and suggests another browser or downloading.
+- When the file name has one of those extensions and `getBrowserCapabilities().operations.media` is available, show "Stream in audio player" or "Stream in video player" under the Download button. It opens a player with a full-width slider, back and forward 10 seconds, and speeds from 0.5× to 3×. Phones also get lock-screen controls where the browser supports them.
 - It uses `client.createMediaSource()`, which reads only the parts being played, so memory stays small and the 1 GB limit doesn't apply. Dragging the slider seeks only on release, because each seek is a network fetch.
 - The SDK's service worker is served as `/d/autonomi-stream-sw.js` with scope `/d/`. The plugin in `vite.config.ts` copies it from the SDK package, so it always matches the installed version.
-- The network stores no content type, so the page sets it from the file extension (`src/lib/media.ts`). To add another audio format, add its extension there. Video needs a video element as well.
+- The network stores no content type, so the page sets it from the file extension (`src/lib/media.ts`). To add another format, add its extension there.
 - When the file name typed in the generator has one of those extensions, step 2 offers Download, Stream or Both. Download is the default. "Both" adds a short Stream button beside the usual one, in every style and in Markdown, plus a direct stream link. A toggle inside one button was considered, but snippets can't contain scripts.
 - A stream link can't always start sound by itself, because browsers may want a press on the page first. The player then loads and waits on Play.
 - A variable-bitrate MP3 with no Xing, Info or VBRI header has no stored length, so browsers guess it and seeking is off. The upload form checks the chosen file (`src/lib/mp3.ts`) before getting prices, because uploads are permanent, and offers to fix it or upload it as it is. The fix adds a Xing header (frame count, byte count and seek table) in front of the audio, which is copied unchanged. A file too irregular to measure gets the FFmpeg command instead. Existing files aren't corrected, as that would mean fetching the whole file.
-- One status line sits above both the player and the Download button. It moves from connecting, to finding the file, to getting the audio ready, to ready or playing. While audio loads or buffers, a ring turns around Play. Play can be pressed early, and the audio then starts when it's ready.
+- One status line sits above both the player and the Download button. It moves from connecting, to finding the file, to getting it ready, to ready or playing. While the file loads or buffers, a ring turns around Play. Play can be pressed early, and it then starts when it's ready.
 - On a stream link, Play is the only bold button and Download is secondary. The player's layout is there from the start, so nothing jumps.
 - If the page can't connect or find the file, only the page's error shows, and "Try again" reopens the player.
 - Streaming is separate from the download states: a visitor can listen while downloading, and a stream error doesn't affect the download.

@@ -3,7 +3,7 @@ import "./generator.css";
 import { extractAddress, hexCount } from "./lib/address";
 import { describeError, getClient, MAX_BUFFERED_DOWNLOAD_BYTES } from "./lib/client";
 import { formatBytes, formatExactBytes } from "./lib/format";
-import { audioTypeFor } from "./lib/media";
+import { mediaFor } from "./lib/media";
 import { buildDownloadUrl, parseDownloadParams, sanitizeName, siteBaseUrl } from "./lib/params";
 import { discordSnippet, htmlSnippet, markdownSnippet, type ButtonStyle, type SnippetOptions } from "./lib/snippets";
 import { $, bindCopy } from "./lib/ui";
@@ -216,7 +216,7 @@ function currentSize(): number | undefined {
 
 /** Which buttons to make. The choice is only offered for files the download page can play. */
 function buttons(): "download" | "stream" | "both" {
-  return audioTypeFor(fileName()) ? radio<"download" | "stream" | "both">("action") : "download";
+  return mediaFor(fileName()) ? radio<"download" | "stream" | "both">("action") : "download";
 }
 
 /** The preview falls back to a placeholder name until one is typed. */
@@ -309,7 +309,7 @@ for (const id of ["out-html", "out-md", "out-discord", "out-link", "out-stream"]
 
 function render(): void {
   renderCheck();
-  $("action-field").hidden = !audioTypeFor(fileName());
+  $("action-field").hidden = !mediaFor(fileName());
   renderPreview();
   renderEmbed();
 }
