@@ -107,10 +107,10 @@
         "minGpuVramGb": 24,
         "minUnifiedRamGb": 32,
         "memoryNote": "Fits fully on a 24 GB GPU, or on a Mac or other machine with 32 GB of unified memory. Leave a few GB free for the context window.",
-        "address": "",
-        "sha256": "",
-        "uploadedBy": "",
-        "uploadedAt": ""
+        "address": "dbf2f585982f4ce4586070c282cf72ef77c23b0466e8e7515879676ba4e1c4c2",
+        "sha256": "880a52af8317974f7b4b064a6bc29ff49e188b91aa218e08eea3078b6b1cc673",
+        "uploadedBy": "DavidMc0",
+        "uploadedAt": "2026-12-29"
       }
     ]
   },
