@@ -44,7 +44,7 @@
         <span class="notice-icon" aria-hidden="true">i</span>
         <div>
           <p><strong>For the fastest download, use the <code>ant</code> CLI or the Autonomi app.</strong></p>
-          <p>These files are 1–36 GB. The CLI and app talk to the network directly and are much faster than downloading in the browser, which connects over WebRTC. Each file below has a ready-made CLI command and its Autonomi address to copy. For the small 1–3 GB phone models, the <strong>Browser download</strong> link works well right on a phone.</p>
+          <p>These files are 1–36 GB. The CLI and app talk to the network directly and are much faster than downloading in the browser, which connects over WebRTC. Each file below has a ready-made CLI command and its Autonomi address to copy. Phone browsers can only download files up to 1 GB directly. For the 1–3 GB phone models, download the file on a computer with the <code>ant</code> CLI or the Autonomi app, then copy it to your phone.</p>
         </div>
       </div>
 
@@ -118,7 +118,7 @@
           <p>If you'd rather not use a terminal, use the desktop <a href="https://autonomi.com" target="_blank" rel="noopener">Autonomi app</a>. Click <strong>Copy Autonomi address</strong> on any file above, open the app, paste the address into its Download option, and save the file. As with the CLI, you don't need a wallet, tokens or a running node to download.</p>
 
           <h3>3. Download in the browser</h3>
-          <p>The "Browser download" link opens the normal Autonomirror download page. Nothing to install, but it's slower for multi-GB files and works best in desktop Chrome or Edge.</p>
+          <p>The "Browser download" link opens the normal Autonomirror download page. Nothing to install, but it's slower for multi-GB files. Chrome and Edge on a computer can save files of any size straight to disk. Firefox, Safari and phone browsers hold the whole file in memory, so they can only download files up to 1 GB.</p>
 
           <h3>4. Verify the file</h3>
           <p>Compare the file's SHA-256 fingerprint with the one listed here. They must match exactly.</p>
@@ -140,7 +140,7 @@ Get-FileHash &lt;filename&gt; -Algorithm SHA256</code></pre>
 
           <h3>Running on a phone (iPhone &amp; Android)</h3>
           <ul>
-            <li><strong>Download on your phone:</strong> tap <strong>Browser download</strong> on the model card (phones don't run the <code>ant</code> CLI, and 1–3 GB files download cleanly in the browser) and save the <code>.gguf</code> to Files/Downloads — or download it faster on a computer with <code>ant</code> and AirDrop or transfer it to your phone.</li>
+            <li><strong>Download on a computer, then copy to your phone:</strong> phone browsers can only download files up to 1 GB directly, and phones don't run the <code>ant</code> CLI. Every model on this page, including the 1–3 GB phone models, is over 1 GB. Download the <code>.gguf</code> file on a computer with the <code>ant</code> CLI or the Autonomi app, or use <strong>Browser download</strong> in Chrome or Edge on a computer. Then copy it to your phone's Files/Downloads, for example with AirDrop.</li>
             <li><strong>Run it:</strong> install <strong>PocketPal AI</strong> (free, open-source GGUF app on iOS and Android), tap <strong>Models → + → Add Local Model</strong>, and choose the <code>.gguf</code> file you saved.</li>
           </ul>
         </div>

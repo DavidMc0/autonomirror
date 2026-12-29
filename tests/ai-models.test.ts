@@ -675,12 +675,12 @@ describe("/ai/ page rendering", () => {
       expect(document.querySelectorAll(".ai-mem-phone")).toHaveLength(4);
     });
 
-    it("tells phone visitors about the 1–3 GB browser download and how to run a model on a phone", async () => {
+    it("tells phone visitors about the 1 GB browser download limit and how to run a model on a phone", async () => {
       await loadPage();
       const speed = document.querySelector(".ai-speed")!.textContent!;
       expect(speed).toContain("These files are 1–36 GB.");
       expect(speed).not.toContain("5–36 GB");
-      expect(speed).toContain("For the small 1–3 GB phone models, the Browser download link works well right on a phone.");
+      expect(speed).toContain("Phone browsers can only download files up to 1 GB directly. For the 1–3 GB phone models, download the file on a computer with the ant CLI or the Autonomi app, then copy it to your phone.");
 
       const memory = [...document.querySelectorAll("details.ai-details")].find((d) => d.textContent!.includes("Memory guide"))!;
       const phoneBullet = [...memory.querySelectorAll("li")].find((li) => li.textContent!.startsWith("Phones (iPhone & Android):"))!;
@@ -690,7 +690,9 @@ describe("/ai/ page rendering", () => {
       const guide = [...document.querySelectorAll("details.ai-details")].find((d) => d.textContent!.includes("How to download"))!;
       const headings = [...guide.querySelectorAll("h3")].map((h) => h.textContent);
       expect(headings.indexOf("Running on a phone (iPhone & Android)")).toBe(headings.indexOf("5. Run the model") + 1);
-      expect(guide.textContent).toContain("tap Browser download on the model card");
+      expect(guide.textContent).toContain("phone browsers can only download files up to 1 GB directly");
+      expect(guide.textContent).toContain("Download the .gguf file on a computer with the ant CLI or the Autonomi app, or use Browser download in Chrome or Edge on a computer.");
+      expect(guide.textContent).toContain("Firefox, Safari and phone browsers hold the whole file in memory, so they can only download files up to 1 GB.");
       expect(guide.textContent).toContain("phones don't run the ant CLI");
       expect(guide.textContent).toContain("PocketPal AI");
       expect(guide.textContent).toContain("Models → + → Add Local Model");

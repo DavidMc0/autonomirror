@@ -74,7 +74,7 @@ Each available file offers:
 - a browser download link to `/d/`, which needs nothing installed but is slower and subject to the [browser download limits](#known-limits);
 - the SHA-256 to compare with the downloaded file.
 
-The page's **How to download, verify & run** section covers verification and running models in LM Studio, llama.cpp and Ollama. Its phone guide explains how to run models on iPhone or Android with PocketPal AI.
+The page's **How to download, verify & run** section covers verification and running models in LM Studio, llama.cpp and Ollama. Its phone guide explains how to run models on iPhone or Android with PocketPal AI. Phone browsers can only download files up to 1 GB directly, so the guide tells visitors to download larger models on a computer (with the `ant` CLI, the Autonomi app, or the browser download in Chrome or Edge) and then transfer the file to their phone.
 
 ### Maintaining the catalogue
 
