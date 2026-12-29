@@ -70,7 +70,7 @@ describe("ai-models.json schema", () => {
     expect(models.filter((m) => m.architecture === "moe").map((m) => m.name)).toEqual(["Qwen4 35B-A3B"]);
   });
 
-  it("makes Gemma 4 E4B, Gemma 4 12B, Qwen3.5 2B, Gemma 4 E2B, Qwen3.5 4B and Muse Glimmer 1.5 30B UD-IQ3_M available while the other uploads are pending", () => {
+  it("makes Gemma 4 E4B, Gemma 4 12B, Qwen3.5 2B, Gemma 4 E2B, Qwen3.5 4B and both Muse Glimmer 1.5 30B quants available while the other uploads are pending", () => {
     const live = {
       "gemma-4-E4B-it-Q4_K_M.gguf": {
         address: "08d13bbb7b176d0a983035f856a18f5479e79cdc8d850ebe7a0be968c006c7c9",
@@ -100,6 +100,11 @@ describe("ai-models.json schema", () => {
       "Muse-Glimmer-1.5-30B-UD-IQ3_M.gguf": {
         address: "80760818b23d0ab3164a65b22f3c7a7f64811db724913a2250a1eb6fd218744f",
         sha256: "35f3b01dde6e168d973ce8af4b6a7495acd92c4d05eb116af53f991168e71595",
+        uploadedAt: "2026-12-29",
+      },
+      "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf": {
+        address: "f46a22745371c6d771aaf773e1d590c2ef5b766b92833e3fb46d637fd0a2c096",
+        sha256: "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa",
         uploadedAt: "2026-12-29",
       },
     } as const;
@@ -354,11 +359,10 @@ describe("hiding upcoming (upload pending) models", () => {
 
   it("counts upcoming models and quants", () => {
     expect(models.filter(hasPendingQuant).map((m) => m.id)).toEqual([
-      "muse-glimmer-1.5-30b",
       "qwen4-35b-a3b",
       "qwen3.8-27b",
     ]);
-    expect(countPendingQuants(models)).toBe(3);
+    expect(countPendingQuants(models)).toBe(2);
     const done = clone();
     for (const q of done.flatMap((m) => m.quants)) if (!q.parts) q.address = A;
     expect(done.filter(hasPendingQuant)).toEqual([]);
@@ -477,8 +481,8 @@ describe("/ai/ page rendering", () => {
     const wrap = document.querySelector<HTMLElement>("#pending-toggle-wrap")!;
     expect(wrap.hidden).toBe(false);
     expect(toggle().checked).toBe(false);
-    expect(document.querySelector("#show-pending-label")!.textContent).toBe("Show upcoming models (3)");
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 6 models (3 upcoming hidden)");
+    expect(document.querySelector("#show-pending-label")!.textContent).toBe("Show upcoming models (2)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 6 models (2 upcoming hidden)");
   });
 
   it("reveals the upcoming models when the toggle is checked, and hides them again when unchecked", async () => {
@@ -490,7 +494,7 @@ describe("/ai/ page rendering", () => {
 
     setToggle(false);
     expect(cardIds()).toEqual(["muse-glimmer-1.5-30b", "gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 6 models (3 upcoming hidden)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 6 models (2 upcoming hidden)");
   });
 
   it("keeps the other filters working while upcoming models are shown or hidden", async () => {
