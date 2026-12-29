@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { audioTypeFor, formatTime, withStreamType } from "../src/lib/media";
+import { mediaFor, formatTime, withStreamType } from "../src/lib/media";
 
-describe("audioTypeFor", () => {
+describe("mediaFor", () => {
   it("recognises m4a in any case", () => {
-    expect(audioTypeFor("talk.m4a")).toBe("audio/mp4");
-    expect(audioTypeFor("Build Jam 1.2.M4A")).toBe("audio/mp4");
+    expect(mediaFor("talk.m4a")).toEqual({ kind: "audio", type: "audio/mp4" });
+    expect(mediaFor("Build Jam 1.2.M4A")?.type).toBe("audio/mp4");
   });
   it.each([
     ["song.mp3", "audio/mpeg"],
@@ -15,10 +15,16 @@ describe("audioTypeFor", () => {
     ["a.ogg", "audio/ogg"],
     ["a.oga", "audio/ogg"],
     ["a.opus", "audio/ogg"],
-  ])("plays %s as %s", (name, type) => expect(audioTypeFor(name)).toBe(type));
+  ])("plays %s as %s", (name, type) => expect(mediaFor(name)?.type).toBe(type));
+  it.each([
+    ["clip.mp4", "video/mp4"],
+    ["clip.m4v", "video/mp4"],
+    ["IMG_0042.MOV", "video/mp4"],
+    ["clip.webm", "video/webm"],
+  ])("plays %s as video", (name, type) => expect(mediaFor(name)).toEqual({ kind: "video", type }));
   it("ignores everything else", () => {
-    for (const name of ["talk.m4a.zip", "m4a", "talk", "clip.mp4", "old.wma", "studio.aiff", "x.constructor"]) {
-      expect(audioTypeFor(name)).toBeUndefined();
+    for (const name of ["talk.m4a.zip", "m4a", "talk", "clip.mp4.zip", "film.mkv", "old.avi", "old.wma", "studio.aiff", "x.constructor"]) {
+      expect(mediaFor(name)).toBeUndefined();
     }
   });
 });

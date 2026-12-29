@@ -13,12 +13,12 @@ import {
 } from "./lib/client";
 import { drawConstellation, type Constellation } from "./lib/constellation";
 import { formatBytes, formatExactBytes } from "./lib/format";
-import { audioTypeFor } from "./lib/media";
+import { mediaFor } from "./lib/media";
 import { parseDownloadParams, type DownloadParams } from "./lib/params";
 import { chunkCountFromMessage, readProgress } from "./lib/progress";
 import { $, applyState, bindCopy, setText } from "./lib/ui";
 import { initThemeToggle } from "./lib/theme";
-import { initAudioPlayer, type AudioPlayer, type PlayerPhase } from "./player";
+import { initPlayer, type Player, type PlayerPhase } from "./player";
 
 initThemeToggle();
 
@@ -47,10 +47,10 @@ let verifiedSize: number | undefined;
 let chunkTotal: number | undefined;
 let controller: AbortController | null = null;
 let constellation: Constellation | undefined;
-/** Only for audio files this browser can stream. */
-let player: AudioPlayer | undefined;
-let audio: PlayerPhase = "closed";
-/** A stream link to audio this browser can't play. */
+/** Only for audio and video files this browser can stream. */
+let player: Player | undefined;
+let playback: PlayerPhase = "closed";
+/** A stream link to a file this browser can't play. */
 let cantStream = false;
 /** The current lookup has found the file. */
 let found = false;
@@ -89,12 +89,12 @@ if (!parsed.ok) {
       `This page needs ${listJoin(missing)}, which ${missing.length === 1 ? "isn't" : "aren't"} available here. Try an up-to-date Chrome, Edge, Firefox or Safari.`,
     );
   } else {
-    const audioType = audioTypeFor(params.name);
-    const playable = audioType !== undefined && caps.operations.media.available && new Audio().canPlayType(audioType) !== "";
+    const media = mediaFor(params.name);
+    const playable = media !== undefined && caps.operations.media.available && document.createElement(media.kind).canPlayType(media.type) !== "";
     cantStream = params.stream === true && !playable;
     if (playable) {
-      player = initAudioPlayer(params, audioType, (phase) => {
-        audio = phase;
+      player = initPlayer(params, media, (phase) => {
+        playback = phase;
         renderStatus();
       });
     }
@@ -346,10 +346,10 @@ function showDone(hash: string, method: "file-picker" | "download", savedName: s
 /** One status line for both ways to get the file, once connected. */
 function renderStatus(): void {
   if (state !== "ready") return;
-  if (audio === "playing") setStatus("ready", "Playing from Autonomi", "You can also download the file to keep it.");
-  else if (audio === "ready") setStatus("ready", "Ready to play", "You can also download the file to keep it.");
+  if (playback === "playing") setStatus("ready", "Playing from Autonomi", "You can also download the file to keep it.");
+  else if (playback === "ready") setStatus("ready", "Ready to play", "You can also download the file to keep it.");
   else if (!found) setStatus("checking", "Connected", "Finding the file. This can take up to 30 seconds…");
-  else if (audio === "loading") setStatus("checking", "Found the file", "Getting the audio ready to play. You can download it now.");
+  else if (playback === "loading") setStatus("checking", "Found the file", "Getting it ready to play. You can download it now.");
   else setStatus("ready", player ? "Ready to download or stream" : "Ready to download", cantStream ? "This browser can't play this file, but you can download it." : "Found the file and verified its DataMap.");
 }
 
@@ -376,7 +376,7 @@ function showBlocked(title: string, text: string, appLink = false): void {
 
 function showTooLarge(size: number): void {
   showBlocked(
-    "This file is too large for this browser",
+    player ? "This file is too large to download here" : "This file is too large for this browser",
     `It's ${formatBytes(size)}. This browser can download files up to ${formatBytes(MAX_BUFFERED_DOWNLOAD_BYTES)} from Autonomi. Open this page in Chrome or Edge on a computer, which can save larger files straight to disk, or download it with the Autonomi App using the file's address (copy it below).${player ? " You can still stream it here." : ""}`,
     true,
   );

@@ -1,6 +1,6 @@
 import type { MediaSource as AutonomiMediaSource } from "@withautonomi/ant-browser-sdk";
 import { connectedClient, describeError } from "./lib/client";
-import { formatTime, withStreamType } from "./lib/media";
+import { formatTime, withStreamType, type PlayableMedia } from "./lib/media";
 import type { DownloadParams } from "./lib/params";
 import { $, setText } from "./lib/ui";
 
@@ -11,22 +11,25 @@ export type PlayerPhase = "closed" | "loading" | "ready" | "playing";
 /** "waiting": still connecting. "failed": the page couldn't connect or find the file, and is showing its own error. */
 export type FileStatus = "waiting" | "available" | "failed";
 
-export interface AudioPlayer {
-  /** Whether the file can be opened now. Doesn't affect audio that is already open. */
+export interface Player {
+  /** Whether the file can be opened now. Doesn't affect one that is already open. */
   setFile(status: FileStatus): void;
   /** Stop and release the stream. Call before closing the client it reads through. */
   stop(): void;
 }
 
 /**
- * Plays the file while it is fetched. The SDK's service worker turns the audio
+ * Plays the file while it is fetched. The SDK's service worker turns the media
  * element's range requests into verified reads, so seeking works without
  * downloading the whole file, and memory use stays small.
  */
-export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (phase: PlayerPhase) => void): AudioPlayer {
+export function initPlayer(params: DownloadParams, { kind, type }: PlayableMedia, onPhase: (phase: PlayerPhase) => void): Player {
   const openBtn = $<HTMLButtonElement>("stream-btn");
   const controls = $("player-controls");
-  const audio = $<HTMLAudioElement>("player-audio");
+  const screen = $("player-screen");
+  const video = $<PhoneVideo>("player-video");
+  // Audio has its own element, as phones stop a video when the screen locks.
+  const media: HTMLMediaElement = kind === "video" ? video : $<HTMLAudioElement>("player-audio");
   const seek = $<HTMLInputElement>("player-seek");
   const playBtn = $<HTMLButtonElement>("player-play");
   const speed = $<HTMLSelectElement>("player-speed");
@@ -47,6 +50,9 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
   let playPressed = false;
 
   const section = $("player");
+  section.setAttribute("aria-label", `${kind === "video" ? "Video" : "Audio"} player`);
+  setText($("stream-label"), `Stream in ${kind} player`);
+  screen.hidden = $("player-fullscreen").hidden = kind !== "video";
   // Someone following a stream link came for the player, so it goes above the download and has the one bold button.
   if (wanted) {
     $("download-panel").before(section);
@@ -55,25 +61,26 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
 
   function render(): void {
     const isOpen = opening !== null || source !== null || wanted;
-    // The page's own error covers the player too, unless audio is still playing.
+    // The page's own error covers the player too, unless it is still playing.
     section.hidden = file === "failed" && source === null;
     openBtn.hidden = isOpen;
     openBtn.disabled = file !== "available";
     controls.hidden = !isOpen;
-    const ready = audio.readyState >= HTMLMediaElement.HAVE_METADATA && source !== null;
+    const ready = media.readyState >= HTMLMediaElement.HAVE_METADATA && source !== null;
     for (const el of controls.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input")) el.disabled = !ready;
-    // Play works at once: pressing it early starts the audio when it's ready.
+    // Play works at once: pressing it early starts it once it's ready.
     playBtn.disabled = false;
-    const buffering = ready && (audio.seeking || (!audio.paused && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA));
+    const buffering = ready && (media.seeking || (!media.paused && media.readyState < HTMLMediaElement.HAVE_FUTURE_DATA));
     playBtn.classList.toggle("is-loading", !ready || buffering);
+    screen.classList.toggle("is-loading", !ready || buffering);
     playBtn.setAttribute("aria-busy", String(!ready || buffering));
-    const playing = ready && !audio.paused;
+    const playing = ready && !media.paused;
     playBtn.classList.toggle("is-playing", playing);
     playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
-    setText($("player-duration"), ready ? formatTime(audio.duration) : "–:––");
-    if (!ready) setText(status, playPressed ? "It will play as soon as it's ready…" : "Loading the audio…");
+    setText($("player-duration"), ready ? formatTime(media.duration) : "–:––");
+    if (!ready) setText(status, playPressed ? "It will play as soon as it's ready…" : `Loading the ${kind}…`);
     else if (buffering) setText(status, "Loading…");
-    else setText(status, playing || audio.currentTime > 0 ? "" : "Press play to listen.");
+    else setText(status, playing || media.currentTime > 0 ? "" : `Press play to ${kind === "video" ? "watch" : "listen"}.`);
     renderTime();
     const next = !isOpen ? "closed" : !ready ? "loading" : playing ? "playing" : "ready";
     if (next !== phase) onPhase((phase = next));
@@ -81,14 +88,14 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
 
   function renderTime(): void {
     if (!seeking) {
-      seek.max = String(Number.isFinite(audio.duration) ? audio.duration : 0);
-      seek.value = String(audio.currentTime);
+      seek.max = String(Number.isFinite(media.duration) ? media.duration : 0);
+      seek.value = String(media.currentTime);
     }
     const shown = Number(seek.value);
     const text = formatTime(shown);
     setText($("player-time"), text);
-    seek.setAttribute("aria-valuetext", `${text} of ${formatTime(audio.duration)}`);
-    seek.style.setProperty("--played", `${audio.duration > 0 ? (shown / audio.duration) * 100 : 0}%`);
+    seek.setAttribute("aria-valuetext", `${text} of ${formatTime(media.duration)}`);
+    seek.style.setProperty("--played", `${media.duration > 0 ? (shown / media.duration) * 100 : 0}%`);
   }
 
   async function open(): Promise<void> {
@@ -98,8 +105,9 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
     opening = attempt;
     wanted = false;
     error.hidden = true;
+    $("player-sound-only").hidden = true;
     // Safari only lets an element play later, once the file is found, if it was loaded during the click.
-    audio.load();
+    media.load();
     render();
     try {
       const opened = await client.createMediaSource(params.address, {
@@ -112,20 +120,20 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
       if (attempt.signal.aborted) return opened.close();
       source = opened;
       opening = null;
-      audio.src = withStreamType(opened.url, type);
+      media.src = withStreamType(opened.url, type);
       applySpeed();
       play();
       render();
     } catch (err) {
       if (attempt.signal.aborted) return;
       const info = describeError(err);
-      fail("Couldn't open this audio", "This is often temporary, so try again. You can also download the file instead.", info.code, info.message);
+      fail(`Couldn't open this ${kind}`, "This is often temporary, so try again. You can also download the file instead.", info.code, info.message);
     }
   }
 
-  /** Browsers can refuse to start audio by itself, on a stream link or after a long wait; the Play button is then ready to press. */
+  /** Browsers can refuse to start sound by itself, on a stream link or after a long wait; the Play button is then ready to press. */
   function play(): void {
-    audio.play().catch(() => render());
+    media.play().catch(() => render());
   }
 
   function stop(): void {
@@ -134,10 +142,10 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
     seeking = false;
     playPressed = false;
     if (source) {
-      if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) resumeAt = audio.currentTime;
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.load();
+      if (media.readyState >= HTMLMediaElement.HAVE_METADATA) resumeAt = media.currentTime;
+      media.pause();
+      media.removeAttribute("src");
+      media.load();
       source.close();
       source = null;
     }
@@ -155,32 +163,57 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
   }
 
   function seekTo(seconds: number): void {
-    if (!Number.isFinite(audio.duration)) return;
-    audio.currentTime = Math.min(Math.max(seconds, 0), audio.duration);
+    if (!Number.isFinite(media.duration)) return;
+    media.currentTime = Math.min(Math.max(seconds, 0), media.duration);
     renderTime();
   }
-  const skip = (seconds: number) => seekTo(audio.currentTime + seconds);
+  const skip = (seconds: number) => seekTo(media.currentTime + seconds);
 
   function applySpeed(): void {
     // Loading a file resets playbackRate to defaultPlaybackRate.
-    audio.defaultPlaybackRate = audio.playbackRate = Number(speed.value);
+    media.defaultPlaybackRate = media.playbackRate = Number(speed.value);
   }
 
   openBtn.addEventListener("click", open);
-  playBtn.addEventListener("click", () => {
+  const toggle = (): void => {
     if (source) {
-      if (audio.paused) play();
-      else audio.pause();
+      if (media.paused) play();
+      else media.pause();
       return;
     }
     playPressed = true;
     // As in open(): lets Safari play it later.
-    audio.load();
+    media.load();
     render();
-  });
+  };
+  playBtn.addEventListener("click", toggle);
   $("player-back").addEventListener("click", () => skip(-SKIP_SECONDS));
   $("player-forward").addEventListener("click", () => skip(SKIP_SECONDS));
   speed.addEventListener("change", applySpeed);
+
+  if (kind === "video") {
+    // Fullscreen uses the browser's own controls, which suit each device.
+    $("player-fullscreen").addEventListener("click", () => {
+      if (document.fullscreenEnabled) void video.requestFullscreen().catch(() => undefined);
+      else video.webkitEnterFullscreen?.(); // iPhone
+    });
+    document.addEventListener("fullscreenchange", () => (video.controls = document.fullscreenElement === video));
+    video.addEventListener("click", () => {
+      if (!video.controls) toggle();
+    });
+    // The speed can also be changed in fullscreen.
+    video.addEventListener("ratechange", () => {
+      const value = String(video.playbackRate);
+      if ([...speed.options].some((option) => option.value === value)) speed.value = value;
+    });
+    video.addEventListener("loadedmetadata", () => {
+      // Some browsers play the sound of a video whose picture they can't decode, often HEVC from phones.
+      const noPicture = video.videoWidth === 0;
+      $("player-sound-only").hidden = !noPicture;
+      screen.hidden = $("player-fullscreen").hidden = noPicture;
+      if (!noPicture) screen.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+    });
+  }
 
   // Only seek when the slider is let go: every seek is a fetch from the network.
   seek.addEventListener("input", () => {
@@ -202,21 +235,21 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
     );
   }
 
-  audio.addEventListener("loadedmetadata", () => {
+  media.addEventListener("loadedmetadata", () => {
     if (resumeAt > 0) seekTo(resumeAt);
     resumeAt = 0;
     showOnLockScreen();
   });
-  audio.addEventListener("timeupdate", renderTime);
+  media.addEventListener("timeupdate", renderTime);
   for (const type of ["loadedmetadata", "durationchange", "play", "playing", "pause", "waiting", "canplay", "seeking", "seeked", "ended"]) {
-    audio.addEventListener(type, render);
+    media.addEventListener(type, render);
   }
-  audio.addEventListener("error", () => {
+  media.addEventListener("error", () => {
     if (!source) return;
-    const started = audio.readyState >= HTMLMediaElement.HAVE_METADATA;
-    const detail = audio.error?.message ?? "";
-    if (started) fail("The audio stopped", "Part of it couldn't be fetched. Try again to carry on from the same place.", "STREAM_FAILED", detail);
-    else fail("This audio couldn't be played", "Part of it couldn't be fetched, or your browser doesn't support its format. Try again, or download the file instead.", "PLAYBACK_FAILED", detail);
+    const started = media.readyState >= HTMLMediaElement.HAVE_METADATA;
+    const detail = media.error?.message ?? "";
+    if (started) fail(`The ${kind} stopped`, "Part of it couldn't be fetched. Try again to carry on from the same place.", "STREAM_FAILED", detail);
+    else fail(`This ${kind} couldn't be played`, "Part of it couldn't be fetched, or your browser doesn't support its format. Try again, or download the file instead.", "PLAYBACK_FAILED", detail);
   });
 
   /** Title and skip buttons on the phone's lock screen, and media keys. */
@@ -226,7 +259,7 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
     session.metadata = new MediaMetadata({ title: params.name, artist: "Autonomi" });
     const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
       ["play", play],
-      ["pause", () => audio.pause()],
+      ["pause", () => media.pause()],
       ["seekbackward", (d) => skip(-(d.seekOffset ?? SKIP_SECONDS))],
       ["seekforward", (d) => skip(d.seekOffset ?? SKIP_SECONDS)],
       ["seekto", (d) => d.seekTime !== undefined && seekTo(d.seekTime)],
@@ -256,6 +289,9 @@ export function initAudioPlayer(params: DownloadParams, type: string, onPhase: (
     stop,
   };
 }
+
+/** iPhones only have their own way to make a video fullscreen. */
+type PhoneVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
 /** The download page's own folder, where the build puts the stream worker. */
 function siteDir(): URL {
