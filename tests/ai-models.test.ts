@@ -70,7 +70,7 @@ describe("ai-models.json schema", () => {
     expect(models.filter((m) => m.architecture === "moe").map((m) => m.name)).toEqual(["Qwen4 35B-A3B"]);
   });
 
-  it("makes Gemma 4 E4B, Gemma 4 12B, Qwen3.5 2B, Gemma 4 E2B and Qwen3.5 4B available while the other uploads are pending", () => {
+  it("makes Gemma 4 E4B, Gemma 4 12B, Qwen3.5 2B, Gemma 4 E2B, Qwen3.5 4B and Muse Glimmer 1.5 30B UD-IQ3_M available while the other uploads are pending", () => {
     const live = {
       "gemma-4-E4B-it-Q4_K_M.gguf": {
         address: "08d13bbb7b176d0a983035f856a18f5479e79cdc8d850ebe7a0be968c006c7c9",
@@ -96,6 +96,11 @@ describe("ai-models.json schema", () => {
         address: "64832827c216ff0949fb42ec0a7f5e75b029be5a5e5fa177131f7ba6becfb001",
         sha256: "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
         uploadedAt: "2026-12-28",
+      },
+      "Muse-Glimmer-1.5-30B-UD-IQ3_M.gguf": {
+        address: "80760818b23d0ab3164a65b22f3c7a7f64811db724913a2250a1eb6fd218744f",
+        sha256: "35f3b01dde6e168d973ce8af4b6a7495acd92c4d05eb116af53f991168e71595",
+        uploadedAt: "2026-12-29",
       },
     } as const;
     for (const q of models.flatMap((m) => m.quants)) {
@@ -311,7 +316,7 @@ describe("Qwen4 35B-A3B single-file quant", () => {
 describe("hiding upcoming (upload pending) models", () => {
   it("leaves pending quants out by default and keeps only live ones", () => {
     const r = filterModels(models, liveOnly);
-    expect(names(r)).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
+    expect(names(r)).toEqual(["Muse Glimmer 1.5 30B", "Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
     expect(r.flatMap((m) => m.quants).every(isAvailable)).toBe(true);
   });
 
@@ -329,14 +334,19 @@ describe("hiding upcoming (upload pending) models", () => {
   it("hides a split quant until every part is uploaded, and drops a model with no visible quants", () => {
     const c = withSplitQuant();
     c[1].quants[0].parts![0].address = A;
-    expect(names(filterModels(c, liveOnly))).toEqual(["Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
+    expect(names(filterModels(c, liveOnly))).toEqual(["Muse Glimmer 1.5 30B", "Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
     c[1].quants[0].parts![1].address = B;
-    expect(names(filterModels(c, liveOnly))).toEqual(["Qwen4 35B-A3B", "Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
+    expect(names(filterModels(c, liveOnly))).toEqual(["Muse Glimmer 1.5 30B", "Qwen4 35B-A3B", "Gemma 4 12B", "Gemma 4 E4B", "Qwen3.5 2B", "Gemma 4 E2B", "Qwen3.5 4B"]);
   });
 
   it("keeps a model's live quants while hiding its pending ones", () => {
     const c = clone();
     const muse = c.find((m) => m.id === "muse-glimmer-1.5-30b")!;
+    // Start from both quants pending, then upload only the first one.
+    for (const q of muse.quants) {
+      q.address = "";
+      q.sha256 = "";
+    }
     muse.quants[0].address = A;
     const r = filterModels(c, liveOnly).find((m) => m.model.id === muse.id)!;
     expect(r.quants.map((q) => q.tag)).toEqual([muse.quants[0].tag]);
@@ -348,7 +358,7 @@ describe("hiding upcoming (upload pending) models", () => {
       "qwen4-35b-a3b",
       "qwen3.8-27b",
     ]);
-    expect(countPendingQuants(models)).toBe(4);
+    expect(countPendingQuants(models)).toBe(3);
     const done = clone();
     for (const q of done.flatMap((m) => m.quants)) if (!q.parts) q.address = A;
     expect(done.filter(hasPendingQuant)).toEqual([]);
@@ -461,14 +471,14 @@ describe("/ai/ page rendering", () => {
 
   it("hides upcoming models by default and offers a 'Show upcoming models' toggle", async () => {
     await loadPage();
-    expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+    expect(cardIds()).toEqual(["muse-glimmer-1.5-30b", "gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
     expect(document.querySelectorAll(".ai-badge-warn")).toHaveLength(0);
     expect(document.body.textContent).not.toContain("Upload pending");
     const wrap = document.querySelector<HTMLElement>("#pending-toggle-wrap")!;
     expect(wrap.hidden).toBe(false);
     expect(toggle().checked).toBe(false);
     expect(document.querySelector("#show-pending-label")!.textContent).toBe("Show upcoming models (3)");
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 5 models (4 upcoming hidden)");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 6 models (3 upcoming hidden)");
   });
 
   it("reveals the upcoming models when the toggle is checked, and hides them again when unchecked", async () => {
@@ -479,8 +489,8 @@ describe("/ai/ page rendering", () => {
     expect(document.querySelector("#ai-count")!.textContent).toBe("8 models · 9 files");
 
     setToggle(false);
-    expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 5 models (4 upcoming hidden)");
+    expect(cardIds()).toEqual(["muse-glimmer-1.5-30b", "gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 6 models (3 upcoming hidden)");
   });
 
   it("keeps the other filters working while upcoming models are shown or hidden", async () => {
@@ -645,7 +655,7 @@ describe("/ai/ page rendering", () => {
       expect(stats).toEqual(["GPU VRAM8 GB+", "Unified / system RAM8 GB+", "Phone: 12 GB+ RAM"]);
 
       pickMemory("all");
-      expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+      expect(cardIds()).toEqual(["muse-glimmer-1.5-30b", "gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
     });
 
     it("shows all 4 phone-capable models with their phone RAM pills when upcoming models are shown", async () => {

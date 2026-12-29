@@ -40,10 +40,10 @@
         "minGpuVramGb": 16,
         "minUnifiedRamGb": 24,
         "memoryNote": "Smaller 3-bit quant for 16 GB GPUs, or Macs and other machines with 24 GB of unified memory. A tight fit on a 16 GB Mac, because the system needs some memory too. Slightly lower quality than the 4-bit quant.",
-        "address": "",
-        "sha256": "",
-        "uploadedBy": "",
-        "uploadedAt": ""
+        "address": "80760818b23d0ab3164a65b22f3c7a7f64811db724913a2250a1eb6fd218744f",
+        "sha256": "35f3b01dde6e168d973ce8af4b6a7495acd92c4d05eb116af53f991168e71595",
+        "uploadedBy": "DavidMc0",
+        "uploadedAt": "2026-12-29"
       }
     ]
   },
