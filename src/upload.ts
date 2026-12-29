@@ -135,7 +135,7 @@ function choose(picked: File): void {
   else start(picked);
 }
 
-const start = (chosen: File): void => void run((client, options) => client.upload(chosen, options));
+const start = (chosen: File): void => void run((client, options) => client.upload(chosen, { ...options, paymentMode: "merkle" }));
 
 /** Uploads can't be changed later, so offer to fix an MP3 that won't seek properly in the audio player first. */
 async function checkMp3(picked: File): Promise<void> {
