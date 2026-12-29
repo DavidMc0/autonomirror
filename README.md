@@ -5,7 +5,7 @@ Autonomirror turns any public [Autonomi](https://autonomi.com/?ref=download-butt
 - **Download and stream buttons:** [https://get.autonomirror.com/](https://get.autonomirror.com/)
 - **AI model directory:** [https://get.autonomirror.com/ai/](https://get.autonomirror.com/ai/)
 
-This is a community project built on [`@withautonomi/ant-browser-sdk`](https://github.com/WithAutonomi/ant-browser-sdk) 0.1.5. It's a static Vite and TypeScript site, suitable for sharing game mods, Linux ISOs, audio, video and other public files.
+This is a community project built on [`@withautonomi/ant-browser-sdk`](https://github.com/WithAutonomi/ant-browser-sdk) 0.2.0. It's a static Vite and TypeScript site, suitable for sharing game mods, Linux ISOs, audio, video and other public files.
 
 ## How it works
 
