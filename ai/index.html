@@ -37,67 +37,116 @@
       <section class="gen-intro ai-intro">
         <p class="eyebrow">Stored on Autonomi</p>
         <h1 class="gen-title">AI models</h1>
-        <p class="gen-lede ai-lede">A hand-picked set of open-weights models (GGUF), kept as a permanent mirror on the Autonomi network. Downloads are free, with no account or rate limits, and every file is SHA-256 verified against the official Hugging Face weights.</p>
+        <p class="gen-lede ai-lede">A curated set of open-weights models (GGUF), kept as a permanent mirror on the Autonomi network. Free to download with no account or rate limits, and every file is SHA-256 verified against the official Hugging Face weights.</p>
+        <div class="ai-trust-strip" aria-label="Mirror guarantees">
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>No trackers</span>
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>No accounts</span>
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>Direct P2P via Autonomi</span>
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>SHA-256 verified</span>
+        </div>
       </section>
 
-      <div class="notice notice-info ai-speed" role="note">
-        <span class="notice-icon" aria-hidden="true">i</span>
-        <div>
-          <p><strong>For the fastest download, use the <code>ant</code> CLI or the Autonomi app.</strong></p>
-          <p>These files are 1–36 GB. The CLI and app talk to the network directly and are much faster than downloading in the browser, which connects over WebRTC. Each file below has a ready-made CLI command and its Autonomi address to copy. Phone browsers can only download files up to 1 GB directly. For the 1–3 GB phone models, download the file on a computer with the <code>ant</code> CLI or the Autonomi app, then copy it to your phone.</p>
-        </div>
+      <div class="ai-speed-bar" role="note">
+        <span><strong>Fastest download:</strong> Use the <code>ant</code> CLI or Autonomi app — multi-GB files are much faster than WebRTC browser downloads.</span>
+        <a class="ai-speed-link" href="#guide" id="jump-guide">First time using <code>ant</code>? Setup guide ↓</a>
+      </div>
+
+      <div class="ai-phone-notice" id="phone-notice" role="note" hidden>
+        <strong>Phone download tip:</strong> Phone browsers cap direct downloads at 1 GB, and every phone model here is over 1 GB. Download the <code>.gguf</code> on a computer with <code>ant</code>, the Autonomi app, or Chrome/Edge, then copy or AirDrop it to your phone and open it in <strong>PocketPal AI</strong>.
       </div>
 
       <section class="card card-pad ai-filters" aria-label="Filter models">
-        <div class="ai-filter-row">
-          <span class="ai-filter-label" id="arch-label">Architecture</span>
-          <div class="seg seg-sm" role="radiogroup" aria-labelledby="arch-label" id="arch-filter">
-            <label><input type="radio" name="arch" value="all" checked /><span>All</span></label>
-            <label><input type="radio" name="arch" value="moe" /><span>MoE</span></label>
-            <label><input type="radio" name="arch" value="dense" /><span>Dense</span></label>
-          </div>
-        </div>
         <div class="ai-filter-row">
           <span class="ai-filter-label" id="mem-label">Your memory</span>
           <div class="seg seg-sm" role="radiogroup" aria-labelledby="mem-label" aria-describedby="mem-help" id="mem-filter">
             <label><input type="radio" name="mem" value="all" checked /><span>All</span></label>
             <label><input type="radio" name="mem" value="phone" /><span>Phone</span></label>
             <label><input type="radio" name="mem" value="8" /><span>8 GB</span></label>
+            <label><input type="radio" name="mem" value="12" /><span>12 GB</span></label>
             <label><input type="radio" name="mem" value="16" /><span>16 GB</span></label>
             <label><input type="radio" name="mem" value="24" /><span>24–32 GB</span></label>
             <label><input type="radio" name="mem" value="48" /><span>48–64 GB</span></label>
           </div>
         </div>
-        <p class="hint ai-filter-help" id="mem-help">Pick the memory of your graphics card (GPU VRAM), or of your Mac or laptop if it shares memory (unified RAM). You'll see the files that fit in that much memory, plus everything that fits in less. On an iPhone or Android phone, pick <strong>Phone</strong>.</p>
-        <div class="ai-filter-row ai-search-row">
-          <label class="ai-filter-label" for="ai-search">Search</label>
-          <input id="ai-search" class="input" type="search" placeholder="Model, maker, use or quant, e.g. coding or Q4" autocomplete="off" />
+        <p class="hint ai-filter-help" id="mem-help">Pick your graphics card's memory (GPU VRAM), or your Mac/laptop's unified RAM. Shows files that fit that tier or less. On iPhone or Android, pick <strong>Phone</strong>.</p>
+
+        <div class="ai-filter-row">
+          <span class="ai-filter-label" id="use-label">Use case</span>
+          <div class="ai-chip-group" role="group" aria-labelledby="use-label" id="use-filter">
+            <button type="button" class="ai-chip is-active" data-cap="all" aria-pressed="true">All</button>
+            <button type="button" class="ai-chip" data-cap="coding" aria-pressed="false">Coding</button>
+            <button type="button" class="ai-chip" data-cap="reasoning" aria-pressed="false">Reasoning</button>
+            <button type="button" class="ai-chip" data-cap="agents" aria-pressed="false">Agents</button>
+            <button type="button" class="ai-chip" data-cap="vision" aria-pressed="false">Vision</button>
+            <button type="button" class="ai-chip" data-cap="audio" aria-pressed="false">Audio</button>
+            <button type="button" class="ai-chip" data-cap="writing" aria-pressed="false">Writing</button>
+          </div>
         </div>
-        <label class="ai-pending-toggle" id="pending-toggle-wrap" hidden>
-          <input type="checkbox" id="show-pending" />
-          <span id="show-pending-label">Show upcoming models</span>
-        </label>
-        <p class="ai-count faint" id="ai-count" aria-live="polite"></p>
+
+        <div class="ai-search-sort-row">
+          <input id="ai-search" class="input" type="search" placeholder="Search model, maker, use case or quant (e.g. Gemma, Q4, coding)…" autocomplete="off" aria-label="Search models" />
+          <select id="ai-sort" class="ai-select" aria-label="Sort models">
+            <option value="recommended">Sort: Recommended</option>
+            <option value="smallest">Sort: Smallest first</option>
+            <option value="largest">Sort: Largest first</option>
+            <option value="newest">Sort: Newest uploaded</option>
+          </select>
+          <select id="verify-os" class="ai-select" aria-label="Verification shell OS" title="Shell used for Copy verify cmd">
+            <option value="macos">Verify: macOS</option>
+            <option value="linux">Verify: Linux</option>
+            <option value="windows">Verify: Windows PS</option>
+          </select>
+        </div>
+
+        <div class="ai-filter-meta">
+          <p class="ai-count faint" id="ai-count" aria-live="polite"></p>
+          <div class="ai-meta-controls">
+            <div class="seg seg-sm" role="radiogroup" aria-label="Architecture" id="arch-filter">
+              <label><input type="radio" name="arch" value="all" checked /><span>All arch</span></label>
+              <label><input type="radio" name="arch" value="dense" /><span>Dense</span></label>
+              <label><input type="radio" name="arch" value="moe" /><span>MoE</span></label>
+            </div>
+            <label class="ai-pending-toggle" id="pending-toggle-wrap" hidden>
+              <input type="checkbox" id="show-pending" />
+              <span id="show-pending-label">Show upcoming models</span>
+            </label>
+            <button type="button" class="ai-reset-btn" id="reset-filters" hidden>Reset filters</button>
+          </div>
+        </div>
       </section>
 
-      <div class="ai-list" id="ai-list"></div>
-      <p class="ai-empty card card-pad" id="ai-empty" hidden>No models match these filters. Try "All" memory or clear the search.</p>
+      <div class="ai-quick-picks" aria-label="Quick picks by hardware">
+        <span class="ai-quick-label">Quick picks:</span>
+        <a class="ai-quick-link" href="#muse-glimmer-1.5-30b">24–32 GB coding → <strong>Muse Glimmer 30B</strong></a>
+        <a class="ai-quick-link" href="#gemma-4-12b">12–16 GB all-round → <strong>Gemma 4 12B</strong></a>
+        <a class="ai-quick-link" href="#gemma-4-e4b">8 GB laptop → <strong>Gemma 4 E4B</strong></a>
+        <a class="ai-quick-link" href="#qwen3.5-4b">Phone → <strong>Qwen3.5 4B</strong></a>
+      </div>
 
-      <details class="card card-pad how ai-details">
-        <summary class="how-title">Memory guide (GPU VRAM vs RAM)</summary>
+      <div class="ai-list" id="ai-list"></div>
+      <div class="ai-empty card card-pad" id="ai-empty" hidden>
+        <p id="ai-empty-text">No models match these filters. Try "All" memory or clear the search.</p>
+        <div class="ai-empty-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="ai-empty-show-pending" hidden>Show upcoming models</button>
+          <button type="button" class="btn btn-sm" id="ai-empty-reset">Reset filters</button>
+        </div>
+      </div>
+
+      <details class="card card-pad how ai-details" id="memory-guide">
+        <summary class="how-title">Memory guide (GPU VRAM vs unified RAM)</summary>
         <div class="ai-details-body">
           <ul>
             <li><strong>Dedicated GPU (most PCs):</strong> the model runs fastest when all of it fits in the graphics card's own memory (VRAM). Your normal system RAM matters less, except when part of the model is offloaded to it.</li>
             <li><strong>Unified memory (Macs, and many laptops):</strong> the GPU and the system share one pool of RAM. macOS lets the GPU use roughly two thirds to three quarters of it, so a 32 GB Mac comfortably runs models up to about 20 GB.</li>
             <li><strong>Leave headroom:</strong> keep about 2–4 GB free for the operating system and the context window. Long conversations and long documents use more memory, so the figures here assume a moderate context.</li>
             <li><strong>MoE vs dense:</strong> a Mixture-of-Experts (MoE) model such as Qwen4 35B-A3B only uses a few of its parameters for each word (3B of 35B). If it doesn't fit in VRAM, the rest can sit in system RAM and it still runs fast. A dense model uses all of its parameters every time, so offloading it to RAM slows it down a lot.</li>
-            <li><strong>Phones (iPhone &amp; Android):</strong> the operating system keeps roughly half of your phone's RAM, so aim for a file under 1.5 GB on a 4–6 GB phone (Qwen3.5 2B), 2.5–3 GB on a 6–8 GB phone (Gemma 4 E2B or Qwen3.5 4B), or up to ~5 GB on a 12–16 GB flagship (Gemma 4 E4B).</li>
+            <li><strong>Phones (iPhone &amp; Android):</strong> mobile OSes reserve roughly half of device RAM. Aim for ~1.3 GB on 4–6 GB phones, 2.5–3 GB on 6–8 GB phones, and up to ~5 GB on 12–16 GB flagships.</li>
             <li><strong>Smaller quants:</strong> a 3-bit quant is smaller and fits in less memory, with a small loss in quality compared with 4-bit.</li>
           </ul>
         </div>
       </details>
 
-      <details class="card card-pad how ai-details">
+      <details class="card card-pad how ai-details" id="guide">
         <summary class="how-title">How to download, verify &amp; run</summary>
         <div class="ai-details-body">
           <h3>1. Download with the <code>ant</code> CLI (fastest)</h3>
@@ -105,23 +154,26 @@
           <ol class="ai-steps">
             <li>
               <strong>Check that <code>ant</code> works</strong> by downloading a tiny public test file, <code>Welcome.md</code> (under 1 KB):
-              <pre class="ai-pre"><code>ant file download 52af8a181c6171f8e12896ca734cdf60839c3b324dfbeadf857226dfc7cb453b -o Welcome.md</code></pre>
+              <div class="ai-pre-wrap">
+                <pre class="ai-pre"><code id="ant-test-cmd">ant file download 52af8a181c6171f8e12896ca734cdf60839c3b324dfbeadf857226dfc7cb453b -o Welcome.md</code></pre>
+                <button type="button" class="ai-mini-btn" id="copy-test-cmd">Copy</button>
+              </div>
             </li>
             <li>
               <strong>Download a model.</strong> Each file above has a <strong>Copy ant CLI command</strong> button with its own command ready to paste. It looks like this, where <code>-o</code> sets the name the file is saved as:
               <pre class="ai-pre"><code>ant file download &lt;address&gt; -o &lt;filename&gt;</code></pre>
             </li>
           </ol>
-          <p class="muted">These commands are for <code>ant</code> 0.3.13; if yours complains, check <code>ant file download --help</code>. If a model is split into parts, run the command for each part and keep the parts in the same folder.</p>
+          <p class="muted">These commands are for <code>ant</code> 0.3.13+; if yours complains, check <code>ant file download --help</code>. If a model is split into parts, run the command for each part and keep the parts in the same folder.</p>
 
           <h3>2. Download with the Autonomi app (no terminal needed)</h3>
-          <p>If you'd rather not use a terminal, use the desktop <a href="https://autonomi.com" target="_blank" rel="noopener">Autonomi app</a>. Click <strong>Copy Autonomi address</strong> on any file above, open the app, paste the address into its Download option, and save the file. As with the CLI, you don't need a wallet, tokens or a running node to download.</p>
+          <p>If you'd rather not use a terminal, use the desktop <a href="https://autonomi.com" target="_blank" rel="noopener">Autonomi app</a>. Click <strong>Copy address</strong> on any file above, open the app, paste the address into its Download option, and save the file. As with the CLI, you don't need a wallet, tokens or a running node to download.</p>
 
           <h3>3. Download in the browser</h3>
-          <p>The "Browser download" link opens the normal Autonomirror download page. Nothing to install, but it's slower for multi-GB files. Chrome and Edge on a computer can save files of any size straight to disk. Firefox, Safari and phone browsers hold the whole file in memory, so they can only download files up to 1 GB.</p>
+          <p>The "Browser" link opens the normal Autonomirror download page. Nothing to install, but it's slower for multi-GB files. Chrome and Edge on a computer can save files of any size straight to disk. Firefox, Safari and phone browsers hold the whole file in memory, so they can only download files up to 1 GB.</p>
 
-          <h3>4. Verify the file</h3>
-          <p>Compare the file's SHA-256 fingerprint with the one listed here. They must match exactly.</p>
+          <h3>4. Verify the file (SHA-256)</h3>
+          <p>Each live file above has a <strong>Copy verify cmd</strong> button (switch between macOS, Linux and Windows PowerShell in the filter bar), plus a <strong>Verify on HF ↗</strong> link to check the upstream Hugging Face LFS hash independently. Or run manually:</p>
           <pre class="ai-pre"><code># macOS
 shasum -a 256 &lt;filename&gt;
 
@@ -132,6 +184,7 @@ sha256sum &lt;filename&gt;
 Get-FileHash &lt;filename&gt; -Algorithm SHA256</code></pre>
 
           <h3>5. Run the model</h3>
+          <p>Open the <strong>Run this file</strong> drawer inside any model card for exact pre-filled commands for <strong>llama.cpp</strong>, <strong>Ollama</strong>, <strong>LM Studio</strong>, or <strong>PocketPal AI</strong>.</p>
           <ul>
             <li><strong>LM Studio:</strong> drag the <code>.gguf</code> file into the app, or put it in its models folder, then load it from the model picker.</li>
             <li><strong>llama.cpp:</strong> run <code>llama-cli -m &lt;filename&gt;</code> or <code>llama-server -m &lt;filename&gt;</code>. For a split model, point it at the first part.</li>
@@ -140,7 +193,7 @@ Get-FileHash &lt;filename&gt; -Algorithm SHA256</code></pre>
 
           <h3>Running on a phone (iPhone &amp; Android)</h3>
           <ul>
-            <li><strong>Download on a computer, then copy to your phone:</strong> phone browsers can only download files up to 1 GB directly, and phones don't run the <code>ant</code> CLI. Every model on this page, including the 1–3 GB phone models, is over 1 GB. Download the <code>.gguf</code> file on a computer with the <code>ant</code> CLI or the Autonomi app, or use <strong>Browser download</strong> in Chrome or Edge on a computer. Then copy it to your phone's Files/Downloads, for example with AirDrop.</li>
+            <li><strong>Download on a computer, then copy to your phone:</strong> phone browsers can only download files up to 1 GB directly, and phones don't run the <code>ant</code> CLI. Every model on this page, including the 1–5 GB phone models, is over 1 GB. Download the <code>.gguf</code> file on a computer with the <code>ant</code> CLI or the Autonomi app, or use <strong>Browser</strong> download in Chrome or Edge on a computer. Then copy it to your phone's Files/Downloads, for example with AirDrop.</li>
             <li><strong>Run it:</strong> install <strong>PocketPal AI</strong> (free, open-source GGUF app on iOS and Android), tap <strong>Models → + → Add Local Model</strong>, and choose the <code>.gguf</code> file you saved.</li>
           </ul>
         </div>

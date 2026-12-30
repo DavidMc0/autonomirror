@@ -10,7 +10,15 @@ import {
   isAvailable,
   isPhoneCapable,
   quantFiles,
+  detectVerifyOs,
+  displayCapabilities,
+  hfBlobUrl,
+  memoryFitLabel,
+  needsMmproj,
+  runCommands,
+  truncateHex,
   validateCatalogue,
+  verifySha256Command,
   type AiModel,
   type ModelQuant,
 } from "../src/lib/ai-models";
@@ -143,7 +151,7 @@ describe("ai-models.json schema", () => {
     expect(validateCatalogue(badAddr).some((e) => e.includes("address must be 64 lowercase hex"))).toBe(true);
 
     const badTier = clone();
-    badTier[2].quants[0].memoryTierGb = 12;
+    badTier[2].quants[0].memoryTierGb = 10;
     expect(validateCatalogue(badTier).some((e) => e.includes("memoryTierGb"))).toBe(true);
 
     const badParts = withSplitQuant();
@@ -522,7 +530,7 @@ describe("/ai/ page rendering", () => {
     eight.dispatchEvent(new Event("change", { bubbles: true }));
     expect(cardIds()).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
     // Qwen3.5 4B fits in 8 GB and is now live, so nothing upcoming is hidden here.
-    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 4 of 4 live models");
+    expect(document.querySelector("#ai-count")!.textContent).toBe("Showing 4 of 7 live models");
   });
 
   it("reveals upcoming models for a direct link to a pending model, without errors", async () => {
@@ -638,31 +646,35 @@ describe("/ai/ page rendering", () => {
       input.checked = true;
       input.dispatchEvent(new Event("change", { bubbles: true }));
     }
-    const phonePills = (card: Element) => [...card.querySelectorAll(".ai-mem-phone")].map((p) => p.textContent);
+    const phonePills = (card: Element) => [...card.querySelectorAll(".ai-mem-pill-phone")].map((p) => p.textContent);
 
-    it("puts Phone right after All in the Your memory control and mentions it in the hint", async () => {
+    it("puts Phone right after All and includes the 12 GB tier", async () => {
       await loadPage();
       expect(memOptions()).toEqual([
         ["all", "All"],
         ["phone", "Phone"],
         ["8", "8 GB"],
+        ["12", "12 GB"],
         ["16", "16 GB"],
         ["24", "24–32 GB"],
         ["48", "48–64 GB"],
       ]);
-      expect(document.querySelector("#mem-help")!.textContent).toContain("On an iPhone or Android phone, pick Phone.");
+      expect(document.querySelector("#mem-help")!.textContent).toContain("On iPhone or Android, pick Phone.");
     });
 
-    it("shows the live phone models with their phone RAM pills when Phone is picked", async () => {
+    it("shows the live phone models, phone RAM pills, and contextual phone notice when Phone is picked", async () => {
       await loadPage();
+      expect(document.querySelector<HTMLElement>("#phone-notice")!.hidden).toBe(true);
       pickMemory("phone");
+      expect(document.querySelector<HTMLElement>("#phone-notice")!.hidden).toBe(false);
       expect(cardIds()).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
       const card = document.querySelector("#gemma-4-e4b")!;
-      expect(phonePills(card)).toEqual(["Phone: 12 GB+ RAM"]);
-      const stats = [...card.querySelectorAll(".ai-memory-stats .ai-mem-stat")].map((s) => s.textContent);
-      expect(stats).toEqual(["GPU VRAM8 GB+", "Unified / system RAM8 GB+", "Phone: 12 GB+ RAM"]);
+      expect(phonePills(card)).toEqual(["Phone12 GB+ RAM"]);
+      const stats = [...card.querySelectorAll(".ai-mem-pills .ai-mem-pill")].map((s) => s.textContent);
+      expect(stats).toEqual(["GPU VRAM8 GB+", "Unified RAM8 GB+", "Phone12 GB+ RAM"]);
 
       pickMemory("all");
+      expect(document.querySelector<HTMLElement>("#phone-notice")!.hidden).toBe(true);
       expect(cardIds()).toEqual(["muse-glimmer-1.5-30b", "qwen3.8-27b", "gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
     });
 
@@ -672,34 +684,128 @@ describe("/ai/ page rendering", () => {
       pickMemory("phone");
       expect(cardIds()).toEqual(["gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
       const pills = cardIds().map((id) => phonePills(document.getElementById(id)!));
-      expect(pills).toEqual([["Phone: 12 GB+ RAM"], ["Phone: 4 GB+ RAM"], ["Phone: 6 GB+ RAM"], ["Phone: 8 GB+ RAM"]]);
-      // Cards that aren't phone-capable never get the pill.
+      expect(pills).toEqual([["Phone12 GB+ RAM"], ["Phone4 GB+ RAM"], ["Phone6 GB+ RAM"], ["Phone8 GB+ RAM"]]);
       pickMemory("all");
       expect(phonePills(document.getElementById("qwen4-35b-a3b")!)).toEqual([]);
-      expect(document.querySelectorAll(".ai-mem-phone")).toHaveLength(4);
+      expect(document.querySelectorAll(".ai-mem-pill-phone")).toHaveLength(4);
     });
 
     it("tells phone visitors about the 1 GB browser download limit and how to run a model on a phone", async () => {
       await loadPage();
-      const speed = document.querySelector(".ai-speed")!.textContent!;
-      expect(speed).toContain("These files are 1–36 GB.");
-      expect(speed).not.toContain("5–36 GB");
-      expect(speed).toContain("Phone browsers can only download files up to 1 GB directly. For the 1–3 GB phone models, download the file on a computer with the ant CLI or the Autonomi app, then copy it to your phone.");
+      const phoneNotice = document.querySelector("#phone-notice")!.textContent!;
+      expect(phoneNotice).toContain("1 GB");
+      expect(phoneNotice).toContain("PocketPal AI");
 
       const memory = [...document.querySelectorAll("details.ai-details")].find((d) => d.textContent!.includes("Memory guide"))!;
       const phoneBullet = [...memory.querySelectorAll("li")].find((li) => li.textContent!.startsWith("Phones (iPhone & Android):"))!;
-      expect(phoneBullet.textContent).toContain("aim for a file under 1.5 GB on a 4–6 GB phone (Qwen3.5 2B)");
-      expect(phoneBullet.textContent).toContain("up to ~5 GB on a 12–16 GB flagship (Gemma 4 E4B)");
+      expect(phoneBullet.textContent).toContain("4–6 GB phones");
+      expect(phoneBullet.textContent).toContain("12–16 GB flagships");
 
       const guide = [...document.querySelectorAll("details.ai-details")].find((d) => d.textContent!.includes("How to download"))!;
-      const headings = [...guide.querySelectorAll("h3")].map((h) => h.textContent);
-      expect(headings.indexOf("Running on a phone (iPhone & Android)")).toBe(headings.indexOf("5. Run the model") + 1);
-      expect(guide.textContent).toContain("phone browsers can only download files up to 1 GB directly");
-      expect(guide.textContent).toContain("Download the .gguf file on a computer with the ant CLI or the Autonomi app, or use Browser download in Chrome or Edge on a computer.");
       expect(guide.textContent).toContain("Firefox, Safari and phone browsers hold the whole file in memory, so they can only download files up to 1 GB.");
-      expect(guide.textContent).toContain("phones don't run the ant CLI");
       expect(guide.textContent).toContain("PocketPal AI");
-      expect(guide.textContent).toContain("Models → + → Add Local Model");
     });
+  });
+
+  describe("redesign features (12 GB tier, use-case chips, sort, quant tabs, verify cmd, empty state)", () => {
+    it("12 GB tier includes Gemma 4 12B with accurate GPU VRAM fit badge", async () => {
+      await loadPage();
+      const twelve = document.querySelector<HTMLInputElement>('#mem-filter input[value="12"]')!;
+      twelve.checked = true;
+      twelve.dispatchEvent(new Event("change", { bubbles: true }));
+      expect(cardIds()).toEqual(["gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+      const gemma12 = document.querySelector("#gemma-4-12b .ai-badge-fit")!;
+      expect(gemma12.textContent).toBe("✓ Fits 12 GB GPU VRAM");
+    });
+
+    it("use-case Vision chip matches both Qwen vision and Gemma image models", async () => {
+      await loadPage();
+      const visionChip = document.querySelector<HTMLButtonElement>('#use-filter button[data-cap="vision"]')!;
+      visionChip.click();
+      expect(cardIds()).toEqual(["qwen3.8-27b", "gemma-4-12b", "gemma-4-e4b", "qwen3.5-2b", "gemma-4-e2b", "qwen3.5-4b"]);
+      expect(visionChip.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("switches Muse Glimmer quants via tabs and keyboard arrows", async () => {
+      await loadPage();
+      const card = () => document.getElementById("muse-glimmer-1.5-30b")!;
+      const tabs = () => [...card().querySelectorAll<HTMLButtonElement>(".ai-quant-tab")];
+      expect(tabs()).toHaveLength(2);
+      expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
+      expect(card().querySelector(".ai-quant-tag")!.textContent).toBe("UD-Q4_K_XL");
+
+      tabs()[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      expect(tabs()[1].getAttribute("aria-selected")).toBe("true");
+      expect(card().querySelector(".ai-quant-tag")!.textContent).toBe("UD-IQ3_M");
+    });
+
+    it("sorts models by smallest first", async () => {
+      await loadPage();
+      const sort = document.querySelector<HTMLSelectElement>("#ai-sort")!;
+      sort.value = "smallest";
+      sort.dispatchEvent(new Event("change", { bubbles: true }));
+      expect(cardIds()[0]).toBe("qwen3.5-2b");
+      expect(cardIds().at(-1)).toBe("qwen3.8-27b");
+    });
+
+    it("tells the user when an upcoming model matches an empty live filter and lets them reveal it", async () => {
+      await loadPage();
+      const moe = document.querySelector<HTMLInputElement>('#arch-filter input[value="moe"]')!;
+      moe.checked = true;
+      moe.dispatchEvent(new Event("change", { bubbles: true }));
+      expect(cardIds()).toEqual([]);
+      expect(document.querySelector<HTMLElement>("#ai-empty")!.hidden).toBe(false);
+      expect(document.querySelector("#ai-empty-text")!.textContent).toContain("1 upcoming model does");
+      const showBtn = document.querySelector<HTMLButtonElement>("#ai-empty-show-pending")!;
+      expect(showBtn.hidden).toBe(false);
+      showBtn.click();
+      expect(cardIds()).toEqual(["qwen4-35b-a3b"]);
+      expect(document.querySelector<HTMLElement>("#ai-empty")!.hidden).toBe(true);
+    });
+  });
+});
+
+describe("redesign helper functions", () => {
+  it("deduplicates capability badges and normalizes image -> vision", () => {
+    expect(displayCapabilities(["phone", "lightweight", "multimodal", "text", "image", "audio"])).toEqual([
+      "phone",
+      "lightweight",
+      "vision",
+      "audio",
+    ]);
+    expect(displayCapabilities(["coding", "agents", "reasoning"])).toEqual(["coding", "agents", "reasoning"]);
+  });
+
+  it("computes accurate memoryFitLabel for VRAM vs Unified RAM", () => {
+    const gemma12 = models.find((m) => m.id === "gemma-4-12b")!.quants[0];
+    expect(memoryFitLabel(gemma12, 12)).toBe("Fits 12 GB GPU VRAM");
+    expect(memoryFitLabel(gemma12, 16)).toBe("Fits 16 GB VRAM & RAM");
+    const glimmerQ4 = models.find((m) => m.id === "muse-glimmer-1.5-30b")!.quants[0];
+    expect(memoryFitLabel(glimmerQ4, 24)).toBe("Fits 24 GB VRAM & 32 GB Unified");
+  });
+
+  it("builds OS-specific SHA-256 verification commands", () => {
+    const sha = "a".repeat(64);
+    expect(verifySha256Command(sha, "model.gguf", "macos")).toBe(`echo "${sha}  model.gguf" | shasum -a 256 -c -`);
+    expect(verifySha256Command(sha, "model.gguf", "linux")).toBe(`echo "${sha}  model.gguf" | sha256sum -c -`);
+    expect(verifySha256Command(sha, "model.gguf", "windows")).toBe(`(Get-FileHash "model.gguf" -Algorithm SHA256).Hash -eq "${"A".repeat(64)}"`);
+    expect(detectVerifyOs("Mozilla/5.0 (Windows NT 10.0)")).toBe("windows");
+    expect(detectVerifyOs("Mozilla/5.0 (X11; Linux x86_64)")).toBe("linux");
+    expect(detectVerifyOs("Mozilla/5.0 (Macintosh; Intel Mac OS X)")).toBe("macos");
+  });
+
+  it("truncates 64-char hex strings and derives direct HF blob URLs", () => {
+    expect(truncateHex("f46a2274" + "0".repeat(48) + "0a2c0960")).toBe("f46a2274…0a2c0960");
+    const q = models[0].quants[0];
+    expect(hfBlobUrl(q)).toBe("https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf");
+    expect(hfBlobUrl(splitQuant())).toBe("https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_M");
+  });
+
+  it("detects multimodal mmproj requirement and builds pre-filled run commands", () => {
+    expect(needsMmproj(models.find((m) => m.id === "muse-glimmer-1.5-30b")!)).toBe(false);
+    expect(needsMmproj(models.find((m) => m.id === "gemma-4-12b")!)).toBe(true);
+    const cmds = runCommands(models[0], models[0].quants[0]);
+    expect(cmds.llamaServer).toBe("llama-server -m Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf --port 8080");
+    expect(cmds.ollama).toContain("ollama create muse-glimmer-1.5-30b -f Modelfile");
   });
 });
