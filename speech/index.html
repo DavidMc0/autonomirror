@@ -37,24 +37,24 @@
       <section class="gen-intro ai-intro">
         <p class="eyebrow">Speech-to-text demo</p>
         <h1 class="gen-title">Speech to text</h1>
-        <p class="gen-lede ai-lede">Talk, or choose an audio file, and see it written out. The speech model runs <strong>entirely in your browser</strong>: no audio leaves your device, and nothing is sent to a server.</p>
+        <p class="gen-lede ai-lede">Record, choose a file, or give an Autonomi address, and get a transcript with timings and subtitles. Everything is processed <strong>locally in your browser</strong>: nothing is uploaded, and no audio leaves your device.</p>
         <div class="ai-trust-strip" aria-label="Demo guarantees">
           <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>Runs on your device</span>
-          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>No audio uploaded</span>
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>Nothing uploaded</span>
           <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>No account</span>
           <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>English, Russian, Ukrainian</span>
         </div>
       </section>
 
       <p class="speech-note" role="note">
-        <strong>Preview:</strong> for now the page and the 33&nbsp;MB speech model are served from GitHub. The plan is to load both from the Autonomi network later.
+        <strong>Preview:</strong> for now the page and the 33&nbsp;MB speech model are served from GitHub. The plan is to load both from the Autonomi network later. Files you transcribe from an Autonomi address are downloaded from Autonomi, then transcribed on your device.
       </p>
 
-      <section class="card card-pad speech-panel" aria-label="Speech to text controls">
-        <div class="speech-controls">
-          <button class="btn btn-primary btn-lg speech-mic is-loading" type="button" id="mic" aria-pressed="false" aria-busy="true" disabled>Loading…</button>
-          <span class="speech-or">or</span>
-          <label class="btn speech-file" id="file-label" for="file">Choose an audio file<input type="file" id="file" accept="audio/*,video/*" disabled /></label>
+      <section class="card card-pad speech-panel" aria-label="Speech to text" data-state="idle" id="panel">
+        <div class="speech-sources" role="tablist" aria-label="Where the speech comes from">
+          <button class="speech-source" role="tab" type="button" id="tab-record" aria-controls="source-record" aria-selected="true">● Record</button>
+          <button class="speech-source" role="tab" type="button" id="tab-file" aria-controls="source-file" aria-selected="false" tabindex="-1">Choose a file</button>
+          <button class="speech-source" role="tab" type="button" id="tab-autonomi" aria-controls="source-autonomi" aria-selected="false" tabindex="-1">From Autonomi</button>
           <label class="speech-lang">
             <span>Language</span>
             <select id="lang">
@@ -65,12 +65,59 @@
           </label>
         </div>
 
+        <div class="speech-source-panel" role="tabpanel" id="source-record" aria-labelledby="tab-record">
+          <button class="btn btn-primary btn-lg speech-mic is-loading" type="button" id="mic" aria-pressed="false" aria-busy="true" disabled>Loading…</button>
+          <p class="speech-source-help muted">Press Record and speak. Text appears as you talk. On a phone, allow microphone access when asked.</p>
+        </div>
+
+        <div class="speech-source-panel" role="tabpanel" id="source-file" aria-labelledby="tab-file" hidden>
+          <label class="btn btn-primary btn-lg speech-file" id="file-label" for="file">Choose an audio or video file<input type="file" id="file" accept="audio/*,video/*" disabled /></label>
+          <p class="speech-source-help muted">Or drop a file anywhere on this page. MP4, M4A, MOV, MP3, WAV, OGG, WebM and FLAC work if your browser can play them.</p>
+        </div>
+
+        <div class="speech-source-panel" role="tabpanel" id="source-autonomi" aria-labelledby="tab-autonomi" hidden>
+          <form class="speech-ant-form" id="ant-form" novalidate>
+            <label class="speech-field speech-field-addr" for="ant-addr">
+              <span>Autonomi address</span>
+              <input type="text" id="ant-addr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="64-character address" aria-describedby="ant-help" />
+            </label>
+            <label class="speech-field" for="ant-name">
+              <span>File name <span class="muted">(optional)</span></span>
+              <input type="text" id="ant-name" autocomplete="off" spellcheck="false" placeholder="e.g. talk.m4a" />
+            </label>
+            <button class="btn btn-primary btn-lg" type="submit" id="ant-go" disabled>Fetch and transcribe</button>
+          </form>
+          <p class="speech-source-help muted" id="ant-help">The file is downloaded from the Autonomi network into this browser, then transcribed on your device. Nothing is uploaded.</p>
+          <div class="speech-confirm" id="ant-confirm" hidden>
+            <p id="ant-confirm-text"></p>
+            <div class="speech-confirm-actions">
+              <button class="btn btn-primary" type="button" id="ant-confirm-go">Download and transcribe</button>
+              <button class="btn btn-ghost" type="button" id="ant-confirm-no">Not now</button>
+            </div>
+          </div>
+        </div>
+
         <div class="speech-download" id="download" hidden>
           <span id="download-text">Downloading the speech model…</span>
           <progress id="download-bar" max="100" value="0" aria-label="Model download progress"></progress>
         </div>
 
+        <div class="speech-progress" id="job" hidden>
+          <div class="speech-progress-row">
+            <span id="job-text"></span>
+            <button class="btn speech-small" type="button" id="job-cancel">Cancel</button>
+          </div>
+          <progress id="job-bar" max="100" value="0" aria-label="Progress"></progress>
+          <span class="speech-progress-sub muted" id="job-sub"></span>
+        </div>
+
         <p class="speech-status" id="status" role="status" aria-live="polite">Loading the speech engine…</p>
+
+        <div class="speech-media" id="media" hidden>
+          <video class="speech-video" id="video" controls playsinline hidden><track kind="captions" id="video-track" srclang="en" label="Captions" default /></video>
+          <audio class="speech-player" id="player" controls hidden></audio>
+          <label class="speech-cc" id="cc-label" hidden><input type="checkbox" id="cc" checked /> Show captions on the video</label>
+        </div>
 
         <div class="speech-transcript-head">
           <h2 class="speech-transcript-title">Transcript</h2>
@@ -79,9 +126,16 @@
             <button class="btn btn-ghost speech-small" type="button" id="clear" disabled>Clear</button>
           </div>
         </div>
-        <div class="speech-transcript" id="transcript" tabindex="0" aria-live="polite"><span class="speech-empty" id="transcript-empty">Your transcript appears here.</span><span id="transcript-final"></span><span class="speech-pending" id="transcript-pending"></span></div>
-        <audio class="speech-player" id="player" controls hidden></audio>
-        <p class="speech-hint muted">You can also drop an audio or video file anywhere on this page. On a phone, tap Record and allow microphone access.</p>
+        <div class="speech-transcript" id="transcript" tabindex="0"><span class="speech-empty" id="transcript-empty">Your transcript appears here. Pick a source above to start.</span><span id="transcript-final"></span><span class="speech-pending" id="transcript-pending"></span><div class="speech-cues" id="cues" hidden></div></div>
+        <p class="speech-hint muted" id="transcript-hint" hidden>Click a line or a word to jump there in the player. The line being played is highlighted.</p>
+
+        <div class="speech-exports" id="exports" hidden>
+          <span class="speech-exports-label">Download subtitles:</span>
+          <button class="btn speech-small" type="button" id="dl-srt">.srt</button>
+          <button class="btn speech-small" type="button" id="dl-vtt">.vtt</button>
+          <button class="btn speech-small" type="button" id="dl-txt">.txt</button>
+          <button class="btn btn-ghost speech-small" type="button" id="share" hidden>Copy share link</button>
+        </div>
       </section>
 
       <section class="card card-pad speech-credits">
