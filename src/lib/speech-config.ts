@@ -52,3 +52,18 @@ export type SpeechLanguage = (typeof SPEECH_LANGUAGES)[number]["code"];
 export function isSpeechLanguage(value: string): value is SpeechLanguage {
   return SPEECH_LANGUAGES.some((l) => l.code === value);
 }
+
+/** Public Autonomi files offered as samples on the "From Autonomi" tab. Add an entry to offer another. */
+export interface SpeechSample {
+  label: string;
+  address: string;
+  name: string;
+}
+
+export const SPEECH_SAMPLES: readonly SpeechSample[] = [
+  {
+    label: "x0x intro video (6 min)",
+    address: "3695a74d623705e492cee5c5968a2dbcaab73ba598c9e7c65a9b613eb0df7e62",
+    name: "x0x_intro.mp4",
+  },
+];

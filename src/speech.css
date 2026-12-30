@@ -485,3 +485,46 @@ body.is-dragging .speech-transcript {
     font-size: 12px;
   }
 }
+
+.speech-samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 0 100%;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.speech-samples[hidden] {
+  display: none;
+}
+.speech-samples-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.speech-sample {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  .speech-samples {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .speech-samples-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .speech-samples .speech-sample {
+    box-sizing: border-box;
+    width: 100%;
+  }
+}
