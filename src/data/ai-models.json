@@ -74,10 +74,10 @@
         "minGpuVramGb": 48,
         "minUnifiedRamGb": 64,
         "memoryNote": "Fits fully on a 48 GB GPU, or on a Mac or other machine with 64 GB of unified memory. Because only 3B parameters are active per token, it also runs fast on a 16–24 GB GPU when the rest of the model sits in 48–64 GB of system RAM.",
-        "address": "",
-        "sha256": "",
-        "uploadedBy": "",
-        "uploadedAt": ""
+        "address": "75db68202066166c02aac28a1f5b27f9a9bb746280d2294193b52e8cd1837768",
+        "sha256": "f471cd0986419792f35f7f8459f710490375c91eec7960a3a72bbde8fd50b88b",
+        "uploadedBy": "DavidMc0",
+        "uploadedAt": "2026-12-30"
       }
     ]
   },
