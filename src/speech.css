@@ -245,6 +245,9 @@ body.is-dragging .speech-transcript {
   font: 550 14px/1.2 var(--font);
   cursor: pointer;
 }
+.speech-label-short {
+  display: none;
+}
 .speech-source[aria-selected="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);
@@ -434,15 +437,28 @@ body.is-dragging .speech-transcript {
     gap: 6px;
   }
   .speech-sources {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
   }
   .speech-source {
-    padding: 7px 6px;
-    justify-content: center;
-    white-space: nowrap;
+    flex: 1 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 7px 8px;
+    font-size: 13px;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .speech-label-full {
+    display: none;
+  }
+  .speech-label-short {
+    display: inline;
   }
   .speech-sources .speech-lang {
+    flex: 1 0 100%;
+    box-sizing: border-box;
     width: 100%;
     margin-left: 0;
     justify-content: space-between;
@@ -457,5 +473,15 @@ body.is-dragging .speech-transcript {
     grid-template-columns: 54px minmax(0, 1fr);
     gap: 8px;
     padding: 6px 4px;
+  }
+}
+
+@media (max-width: 340px) {
+  .speech-sources {
+    gap: 4px;
+  }
+  .speech-source {
+    padding: 7px 4px;
+    font-size: 12px;
   }
 }
