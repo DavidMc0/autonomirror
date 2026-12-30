@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Speech to text in your browser · Autonomirror</title>
+    <meta name="description" content="Speech-to-text demo: TinyASR runs entirely in your browser with WebAssembly. Record or choose an audio file; no audio leaves your device." />
+    <meta name="theme-color" content="#0a1020" />
+    <script>
+      // Apply the saved or system theme before first paint to avoid a flash.
+      (function () {
+        var saved;
+        try { saved = localStorage.getItem("theme"); } catch (e) {}
+        var theme = saved === "light" || saved === "dark" ? saved : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f3f5f9" : "#0a1020";
+      })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e91337'/%3E%3Cpath d='M16 8v12m-5-5 5 5 5-5M10 24h12' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="Autonomi Download Button, make your own">
+        <span class="brand-mark" aria-hidden="true">⬇</span>
+        <span>Autonomirror <span class="brand-sub">· Speech</span></span>
+      </a>
+      <div class="topbar-actions">
+        <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Switch to light mode" title="Switch to light mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" /></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" /></svg>
+        </button>
+        <a class="topbar-link" href="../ai/"><span class="label-long">AI models</span><span class="label-short">AI models</span></a>
+      </div>
+    </header>
+
+    <main class="wide ai speech">
+      <section class="gen-intro ai-intro">
+        <p class="eyebrow">Speech-to-text demo</p>
+        <h1 class="gen-title">Speech to text</h1>
+        <p class="gen-lede ai-lede">Talk, or choose an audio file, and see it written out. The speech model runs <strong>entirely in your browser</strong>: no audio leaves your device, and nothing is sent to a server.</p>
+        <div class="ai-trust-strip" aria-label="Demo guarantees">
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>Runs on your device</span>
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>No audio uploaded</span>
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>No account</span>
+          <span class="ai-trust-item"><span class="ai-trust-dot" aria-hidden="true"></span>English, Russian, Ukrainian</span>
+        </div>
+      </section>
+
+      <p class="speech-note" role="note">
+        <strong>Preview:</strong> for now the page and the 33&nbsp;MB speech model are served from GitHub. The plan is to load both from the Autonomi network later.
+      </p>
+
+      <section class="card card-pad speech-panel" aria-label="Speech to text controls">
+        <div class="speech-controls">
+          <button class="btn btn-primary btn-lg speech-mic" type="button" id="mic" aria-pressed="false" disabled>● Record</button>
+          <span class="speech-or">or</span>
+          <label class="btn speech-file" id="file-label" for="file">Choose an audio file<input type="file" id="file" accept="audio/*,video/*" disabled /></label>
+          <label class="speech-lang">
+            <span>Language</span>
+            <select id="lang">
+              <option value="en" selected>English</option>
+              <option value="ru">Russian</option>
+              <option value="uk">Ukrainian</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="speech-download" id="download" hidden>
+          <span id="download-text">Downloading the speech model…</span>
+          <progress id="download-bar" max="100" value="0" aria-label="Model download progress"></progress>
+        </div>
+
+        <p class="speech-status" id="status" role="status" aria-live="polite">Loading the speech engine…</p>
+
+        <div class="speech-transcript-head">
+          <h2 class="speech-transcript-title">Transcript</h2>
+          <div class="speech-transcript-actions">
+            <button class="btn speech-small" type="button" id="copy" disabled>Copy transcript</button>
+            <button class="btn btn-ghost speech-small" type="button" id="clear" disabled>Clear</button>
+          </div>
+        </div>
+        <div class="speech-transcript" id="transcript" tabindex="0" aria-live="polite"><span class="speech-empty" id="transcript-empty">Your transcript appears here.</span><span id="transcript-final"></span><span class="speech-pending" id="transcript-pending"></span></div>
+        <audio class="speech-player" id="player" controls hidden></audio>
+        <p class="speech-hint muted">You can also drop an audio or video file anywhere on this page. On a phone, tap Record and allow microphone access.</p>
+      </section>
+
+      <section class="card card-pad speech-credits">
+        <h2 class="speech-credits-title">About this demo</h2>
+        <p>Recognition uses <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">TinyASR</a>, an open-source (Apache&nbsp;2.0) speech recognition library with small INT4 models, by way of its <a href="https://dkaraush.github.io/tinyasr/web/" target="_blank" rel="noopener">browser demo</a>. This page uses the English, Russian and Ukrainian model (<a href="https://huggingface.co/TelegramMessenger/TinyASR" target="_blank" rel="noopener">TelegramMessenger/TinyASR on Hugging Face</a>, about 33&nbsp;MB), downloaded the first time you record or choose a file. Voice detection uses <a href="https://github.com/snakers4/silero-vad" target="_blank" rel="noopener">Silero VAD</a> (MIT). The models were trained mainly on <a href="https://huggingface.co/datasets/espnet/yodas3" target="_blank" rel="noopener">YODAS v3</a> (ESPnet, CC&nbsp;BY&nbsp;3.0).</p>
+        <p class="muted">See also the <a href="../ai/">AI models directory</a>. Licences and notices: <a href="./NOTICE.md">NOTICE</a>, <a href="./tinyasr/LICENSE-tinyasr">TinyASR licence</a>.</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <a href="../">Download Button generator</a><span class="sep">·</span>Speech recognition runs in your browser<span class="sep">·</span>Powered by
+      <a href="https://autonomi.com/?ref=download-button-demo" target="_blank" rel="noopener">Autonomi</a>
+    </footer>
+
+    <script type="module" src="/src/speech.ts"></script>
+  </body>
+</html>
