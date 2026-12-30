@@ -1,10 +1,9 @@
 import type { SpeechAssetSource } from "./speech-config";
+import { loadAutonomiSpeechAsset, resolveSpeechAssetUrl, type SpeechAssetDeps, type SpeechLoadOrigin } from "./speech-assets";
 
-/** Resolve a site-relative asset path against the page URL, so it works under any BASE_PATH. */
+/** The site URL of an asset, or the backup URL of an Autonomi asset, for this page. */
 export function assetUrl(source: SpeechAssetSource, pageUrl: string): string {
-  if (source.kind === "site") return new URL(source.path, pageUrl).href;
-  // Autonomi sources are read by address, not by URL. See the swap notes in speech-config.ts.
-  throw new Error(`Autonomi source ${source.address} is not supported yet`);
+  return resolveSpeechAssetUrl(source, pageUrl);
 }
 
 /** True when the bytes start with the gzip magic number (1f 8b). */
@@ -31,6 +30,7 @@ export async function gunzipIfNeeded(buffer: ArrayBuffer): Promise<ArrayBuffer> 
 export interface DownloadProgress {
   loaded: number;
   total: number | null;
+  origin?: SpeechLoadOrigin;
 }
 
 /** Download a file, reporting progress as bytes arrive. */
@@ -68,14 +68,15 @@ export async function fetchWithProgress(
   return out.buffer;
 }
 
-/** Load one speech asset: download (site) and return the raw bytes. */
+/** Load one speech asset and return the raw bytes. Autonomi sources fall back to the GitHub copies. */
 export async function loadSpeechAsset(
   source: SpeechAssetSource,
   pageUrl: string,
   onProgress: (p: DownloadProgress) => void = () => {},
+  deps: SpeechAssetDeps = {},
 ): Promise<ArrayBuffer> {
-  // Autonomi swap goes here: if (source.kind === "autonomi") { ... SDK download ... }
-  return fetchWithProgress(assetUrl(source, pageUrl), onProgress);
+  if (source.kind === "autonomi") return loadAutonomiSpeechAsset(source, pageUrl, onProgress, fetchWithProgress, deps);
+  return fetchWithProgress(assetUrl(source, pageUrl), onProgress, deps.fetch);
 }
 
 /** One timed word (or "\n" / "\n\n") as TinyASR reports it. */
