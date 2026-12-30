@@ -47,7 +47,7 @@ David asked for a review of a Gemini-proposed redesign of `/ai/`, adopting what 
 ## Things I'm Unsure Of / Would Like Claude to Check
 
 1. **Regex stripping of the repeated `mmproj` prose in `src/ai.ts`:** When `needsMmproj(model)` is true, `src/ai.ts` strips the old *"Image (and audio) input also needs the separate mmproj file..."* sentence from `quant.memoryNote` on render so it doesn't duplicate the new `.ai-mmproj-row`. Should we instead clean those sentences directly out of `src/data/ai-models.json` once Qwen4 finishes uploading, or keep the display-layer strip?
-2. **Verify OS selector placement:** Right now `Verify: macOS / Linux / Windows PS` sits beside Search and Sort in the filter card. It's convenient (one setting updates every card's `Copy verify cmd` button), but it isn't strictly a *filter*. Worth keeping there or moving into the guide/card?
+2. **Verify OS selector placement:** Right now `Verify: macOS / Linux / Windows (PowerShell)` sits beside Search and Sort in the filter card. It's convenient (one setting updates every card's `Copy verify cmd` button), but it isn't strictly a *filter*. Worth keeping there or moving into the guide/card?
 3. **Accessibility & contrast in both themes:** Please check light-mode and dark-mode contrast on `.ai-badge-fit`, `.ai-badge-moe`, `.ai-phone-notice`, and `.ai-mmproj-row`, plus screen-reader announcements when switching quant tabs or toggling capability pills.
 4. **Edge cases:**
    - Multi-part (split) GGUF rendering in the two-column quant panel (unit-tested for logic, not visually tested with a live split model since all 9 current quants are single-file).
