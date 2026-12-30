@@ -14,25 +14,22 @@ import {
 } from "../src/lib/speech";
 
 describe("speech asset config", () => {
-  it("points every asset at a file vendored on the site, relative to /speech/", () => {
+  it("loads every asset from Autonomi, with a relative backup path", () => {
     for (const source of Object.values(SPEECH_ASSETS)) {
-      expect(source.kind).toBe("site");
-      if (source.kind === "site") expect(source.path).not.toMatch(/^(\/|https?:)/);
+      expect(source.kind).toBe("autonomi");
+      if (source.kind === "autonomi") expect(source.fallbackPath).not.toMatch(/^(\/|https?:)/);
     }
   });
 
-  it("resolves asset paths against the page URL, including under a sub-path base", () => {
+  it("resolves site paths against the page URL, including under a sub-path base", () => {
     expect(assetUrl(SPEECH_ASSETS.model, "https://get.autonomirror.com/speech/")).toBe(
       "https://get.autonomirror.com/speech/models/en-ru-uk.tzf.gz",
     );
-    expect(assetUrl(SPEECH_ASSETS.wasm, "https://example.github.io/autonomirror/speech/")).toBe(
+    expect(assetUrl({ kind: "site", path: "tinyasr/tinyasr.wasm" }, "https://example.github.io/autonomirror/speech/")).toBe(
       "https://example.github.io/autonomirror/speech/tinyasr/tinyasr.wasm",
     );
-  });
-
-  it("refuses Autonomi sources until the swap is built", () => {
-    expect(() => assetUrl({ kind: "autonomi", address: "ab".repeat(32) }, "https://get.autonomirror.com/speech/")).toThrow(
-      /not supported yet/,
+    expect(assetUrl(SPEECH_ASSETS.model, "https://start.antnet.autonomirror.com/speech/")).toBe(
+      "https://get.autonomirror.com/speech/models/en-ru-uk.tzf.gz",
     );
   });
 

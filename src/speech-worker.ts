@@ -28,7 +28,7 @@ interface TinyAsrExports {
 }
 
 type InMessage =
-  | { type: "init"; wasm: ArrayBuffer; wasmRelaxed: ArrayBuffer | null; vad: ArrayBuffer; para: ArrayBuffer | null }
+  | { type: "init"; wasm: ArrayBuffer | null; wasmRelaxed: ArrayBuffer | null; vad: ArrayBuffer; para: ArrayBuffer | null }
   | { type: "model"; buf: ArrayBuffer }
   | { type: "start"; lang: string }
   | { type: "audio"; x: Float32Array }
@@ -98,7 +98,7 @@ function withPcm<T>(a: Float32Array, f: (p: number) => T): T {
   }
 }
 
-async function instantiate(m: Extract<InMessage, { type: "init" }>): Promise<{ ex: TinyAsrExports; relaxed: boolean }> {
+async function instantiate(m: Extract<InMessage, { type: "init" }>): Promise<{ ex: TinyAsrExports; relaxed: boolean } | null> {
   const env = { now: () => performance.now() / 1000 };
   if (m.wasmRelaxed) {
     try {
@@ -108,6 +108,7 @@ async function instantiate(m: Extract<InMessage, { type: "init" }>): Promise<{ e
       // No relaxed SIMD in this browser: use the plain SIMD build.
     }
   }
+  if (!m.wasm) return null;
   const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env }).exports;
   return { ex: ex as unknown as TinyAsrExports, relaxed: false };
 }
@@ -158,7 +159,13 @@ self.onmessage = async (ev: MessageEvent<InMessage>) => {
     if (m.type === "init") {
       vad = new Uint8Array(m.vad);
       para = m.para ? new Uint8Array(m.para) : null;
-      const { ex, relaxed } = await instantiate(m);
+      const instance = await instantiate(m);
+      if (!instance) {
+        // The page sent only the relaxed build and it didn't start here: ask for the plain one.
+        post({ type: "need-plain-wasm" });
+        return;
+      }
+      const { ex, relaxed } = instance;
       x = ex;
       post({ type: "ready", relaxed });
     } else if (m.type === "model") {

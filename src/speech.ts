@@ -6,12 +6,14 @@ import { $, bindCopy } from "./lib/ui";
 import { initThemeToggle } from "./lib/theme";
 import { SPEECH_ASSETS, SPEECH_SAMPLES, isSpeechLanguage, type SpeechLanguage } from "./lib/speech-config";
 import { renderSpeechSamples } from "./lib/speech-samples";
+import { supportsRelaxedSimd } from "./lib/speech-assets";
 import {
   Transcript,
   formatMb,
   gunzipIfNeeded,
   loadSpeechAsset,
   progressPercent,
+  type DownloadProgress,
   type SpeechEvent,
   type SpeechWord,
 } from "./lib/speech";
@@ -231,24 +233,81 @@ tabs.forEach((t, i) => {
 
 // ---------------------------------------------------------------- engine
 
+const backupNotice = $("model-source-notice");
+
+/** Remember where each speech file came from, and tell the user if a backup copy was needed. */
+function noteSource(name: keyof typeof SPEECH_ASSETS, p: DownloadProgress): void {
+  if (!p.origin) return;
+  panel.dataset["source" + name[0].toUpperCase() + name.slice(1)] = p.origin;
+  if (p.origin === "backup") {
+    backupNotice.textContent = "Some speech files couldn't be loaded from Autonomi, so the backup copy from get.autonomirror.com was used.";
+    backupNotice.hidden = false;
+  }
+}
+
+let usePlainWasm = false;
+
 function startEngine(): void {
   worker = new Worker(new URL("./speech-worker.ts", import.meta.url), { type: "module" });
   worker.onmessage = onWorker;
   worker.onerror = (e) => setStatus("Speech engine error: " + e.message);
   const page = location.href;
+  const t0 = performance.now();
+  const parts = new Map<string, DownloadProgress>();
+  const chosen: keyof typeof SPEECH_ASSETS = usePlainWasm || !supportsRelaxedSimd() ? "wasm" : "wasmRelaxed";
+  const active = new Set<keyof typeof SPEECH_ASSETS>([chosen, "vad", "para"]);
+
+  const renderProgress = () => {
+    let loaded = 0;
+    let total = 0;
+    const origins = new Set<string>();
+    for (const name of active) {
+      const src = SPEECH_ASSETS[name];
+      const p = parts.get(name);
+      loaded += p ? p.loaded : 0;
+      total += (p && p.total) || (src.kind === "autonomi" ? src.size : 0);
+      if (p && p.origin) origins.add(p.origin);
+    }
+    const from = origins.has("backup") ? " (backup copy)" : origins.size === 1 && origins.has("cache") ? " from this browser's cache" : " from Autonomi";
+    const pct = progressPercent(loaded, total);
+    showDownload(
+      "Loading the speech engine" + from + "… " + formatMb(loaded) + (total ? " / " + formatMb(total) : "") + (pct !== null ? " (" + pct + "%)" : ""),
+      loaded,
+      total,
+    );
+  };
+
+  const load = (name: keyof typeof SPEECH_ASSETS): Promise<ArrayBuffer> =>
+    loadSpeechAsset(SPEECH_ASSETS[name], page, (p) => {
+      noteSource(name, p);
+      parts.set(name, p);
+      renderProgress();
+    });
+
+  const plain = () => {
+    active.delete("wasmRelaxed");
+    active.add("wasm");
+    return load("wasm").then((wasm) => ({ wasm, wasmRelaxed: null as ArrayBuffer | null }));
+  };
+  const engine: Promise<{ wasm: ArrayBuffer | null; wasmRelaxed: ArrayBuffer | null }> =
+    chosen === "wasmRelaxed"
+      ? load("wasmRelaxed")
+          .then((wasmRelaxed) => ({ wasm: null, wasmRelaxed }))
+          .catch(() => plain())
+      : plain();
+
+  renderProgress();
   const optional = (p: Promise<ArrayBuffer>) => p.then(gunzipIfNeeded).catch(() => null);
-  Promise.all([
-    loadSpeechAsset(SPEECH_ASSETS.wasm, page),
-    loadSpeechAsset(SPEECH_ASSETS.wasmRelaxed, page).catch(() => null),
-    loadSpeechAsset(SPEECH_ASSETS.vad, page).then(gunzipIfNeeded),
-    optional(loadSpeechAsset(SPEECH_ASSETS.para, page)),
-  ])
-    .then(([wasm, wasmRelaxed, vad, para]) => {
-      const transfer = [wasm, vad, ...(wasmRelaxed ? [wasmRelaxed] : []), ...(para ? [para] : [])];
+  Promise.all([engine, load("vad").then(gunzipIfNeeded), optional(load("para"))])
+    .then(([{ wasm, wasmRelaxed }, vad, para]) => {
+      panel.dataset.engineSeconds = ((performance.now() - t0) / 1000).toFixed(1);
+      showDownload("Starting the speech engine…");
+      const transfer = [...(wasm ? [wasm] : []), vad, ...(wasmRelaxed ? [wasmRelaxed] : []), ...(para ? [para] : [])];
       worker!.postMessage({ type: "init", wasm, wasmRelaxed, vad, para }, transfer);
     })
     .catch((err: Error) => {
       engineFailed = true;
+      dlBox.hidden = true;
       setControls();
       setStatus("Could not load the speech engine: " + err.message);
     });
@@ -261,11 +320,18 @@ function ensureModel(): Promise<void> {
   modelLoading = (async () => {
     const t0 = performance.now();
     try {
-      showDownload("Downloading the speech model…", 0, null);
-      const gz = await loadSpeechAsset(SPEECH_ASSETS.model, location.href, ({ loaded, total }) => {
+      showDownload("Loading the speech model…", 0, null);
+      const gz = await loadSpeechAsset(SPEECH_ASSETS.model, location.href, (p) => {
+        noteSource("model", p);
+        const { loaded, total, origin } = p;
+        if (origin === "cache") {
+          showDownload("Loading the speech model saved in this browser…", loaded, total);
+          return;
+        }
         const pct = progressPercent(loaded, total);
+        const label = origin === "backup" ? "Downloading the backup copy of the speech model…" : "Downloading the speech model from Autonomi…";
         showDownload(
-          `Downloading the speech model… ${formatMb(loaded)}${total ? " / " + formatMb(total) : ""}${pct !== null ? " (" + pct + "%)" : ""}`,
+          label + " " + formatMb(loaded) + (total ? " / " + formatMb(total) : "") + (pct !== null ? " (" + pct + "%)" : ""),
           loaded,
           total,
         );
@@ -297,9 +363,21 @@ function onWorker(ev: MessageEvent): void {
   const j = job;
   if (m.type === "ready") {
     engineReady = true;
+    dlBox.hidden = true;
     // Keep an error from a bad share link visible once the model has loaded.
     if (!shareLinkError) setStatus("Ready. Record, choose a file, or fetch one from Autonomi.");
     setControls();
+  } else if (m.type === "need-plain-wasm") {
+    worker?.terminate();
+    if (!usePlainWasm) {
+      usePlainWasm = true;
+      startEngine();
+    } else {
+      engineFailed = true;
+      dlBox.hidden = true;
+      setControls();
+      setStatus("Could not load the speech engine in this browser.");
+    }
   } else if (m.type === "loaded") {
     modelWaiter?.resolve();
     modelWaiter = null;
@@ -1046,3 +1124,29 @@ render();
 setControls();
 startEngine();
 applyShareLink();
+
+// Autonomi addresses of the speech files, shown under "About this demo".
+{
+  const list = document.getElementById("speech-addresses");
+  if (list) {
+    const labels: [keyof typeof SPEECH_ASSETS, string][] = [
+      ["model", "Speech model"],
+      ["vad", "Voice detector"],
+      ["para", "Paragraph model"],
+      ["wasmRelaxed", "Engine (relaxed SIMD)"],
+      ["wasm", "Engine (standard)"],
+    ];
+    for (const [name, label] of labels) {
+      const src = SPEECH_ASSETS[name];
+      if (src.kind !== "autonomi") continue;
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      const link = document.createElement("a");
+      link.href = "../d/?a=" + src.address + "&n=" + encodeURIComponent(src.fallbackPath.split("/").pop() || "");
+      link.textContent = src.address;
+      dd.append(link);
+      list.append(dt, dd);
+    }
+  }
+}

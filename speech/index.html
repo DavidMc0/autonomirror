@@ -47,8 +47,9 @@
       </section>
 
       <p class="speech-note" role="note">
-        <strong>Preview:</strong> for now the page and the 33&nbsp;MB speech model are served from GitHub. The plan is to load both from the Autonomi network later. Files you transcribe from an Autonomi address are downloaded from Autonomi, then transcribed on your device.
+        The speech model and engine load from the <strong>Autonomi network</strong> and are checked before use. Verified files are saved in your browser for faster repeat visits. If Autonomi can't be reached, the page uses a backup copy from get.autonomirror.com.
       </p>
+      <p class="speech-note" role="status" id="model-source-notice" hidden></p>
 
       <section class="card card-pad speech-panel" aria-label="Speech to text" data-state="idle" id="panel">
         <div class="speech-sources" role="tablist" aria-label="Where the speech comes from">
@@ -144,6 +145,10 @@
       <section class="card card-pad speech-credits">
         <h2 class="speech-credits-title">About this demo</h2>
         <p>Recognition uses <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">TinyASR</a>, an open-source (Apache&nbsp;2.0) speech recognition library with small INT4 models, by way of its <a href="https://dkaraush.github.io/tinyasr/web/" target="_blank" rel="noopener">browser demo</a>. This page uses the English, Russian and Ukrainian model (<a href="https://huggingface.co/TelegramMessenger/TinyASR" target="_blank" rel="noopener">TelegramMessenger/TinyASR on Hugging Face</a>, about 33&nbsp;MB), downloaded the first time you record or choose a file. Voice detection uses <a href="https://github.com/snakers4/silero-vad" target="_blank" rel="noopener">Silero VAD</a> (MIT). The models were trained mainly on <a href="https://huggingface.co/datasets/espnet/yodas3" target="_blank" rel="noopener">YODAS v3</a> (ESPnet, CC&nbsp;BY&nbsp;3.0).</p>
+        <details class="speech-addresses">
+          <summary>Speech files on Autonomi</summary>
+          <dl id="speech-addresses"></dl>
+        </details>
         <p class="muted">See also the <a href="../ai/">AI models directory</a>. Licences and notices: <a href="./NOTICE.md">NOTICE</a>, <a href="./tinyasr/LICENSE-tinyasr">TinyASR licence</a>.</p>
       </section>
     </main>
