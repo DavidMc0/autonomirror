@@ -41,6 +41,7 @@ let modelLoading: Promise<void> | null = null;
 let busy = false;
 let recording: Mic | null = null;
 let starting = false;
+let engineFailed = false;
 
 type Mic = { stream: MediaStream; ctx: AudioContext; chunks: Float32Array[]; startedAt: number };
 
@@ -62,6 +63,10 @@ function render(): void {
 function setControls(): void {
   const canUse = engineReady && !busy;
   micBtn.disabled = !engineReady || busy || starting;
+  const loading = (!engineReady && !engineFailed) || starting;
+  micBtn.classList.toggle("is-loading", loading);
+  micBtn.setAttribute("aria-busy", String(loading));
+  micBtn.textContent = recording && !starting ? "■ Stop" : loading ? (engineReady ? "Starting…" : "Loading…") : "● Record";
   fileInput.disabled = !canUse || !!recording;
   fileLabel.classList.toggle("is-disabled", fileInput.disabled);
   fileLabel.setAttribute("aria-disabled", String(fileInput.disabled));
@@ -103,7 +108,11 @@ function startEngine(): void {
       const transfer = [wasm, vad, ...(wasmRelaxed ? [wasmRelaxed] : []), ...(para ? [para] : [])];
       worker!.postMessage({ type: "init", wasm, wasmRelaxed, vad, para }, transfer);
     })
-    .catch((err: Error) => setStatus("Could not load the speech engine: " + err.message));
+    .catch((err: Error) => {
+      engineFailed = true;
+      setControls();
+      setStatus("Could not load the speech engine: " + err.message);
+    });
 }
 
 /** Download and load the model on first use. */

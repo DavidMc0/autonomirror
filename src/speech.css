@@ -29,6 +29,8 @@
 }
 .speech-mic {
   min-width: 140px;
+  /* Switch immediately from the loading colour to the enabled red. */
+  transition: border-color 0.15s, transform 0.08s;
 }
 .speech-mic.is-recording {
   --btn-bg: #b3122e;
@@ -160,7 +162,8 @@
 }
 .speech-credits-title {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--text);
 }
 .speech-credits p:last-child {
@@ -200,4 +203,23 @@ body.is-dragging .speech-transcript {
   text-align: center;
   font-size: 13.5px;
   color: var(--text-muted);
+}
+
+.speech-mic.is-loading:disabled {
+  cursor: progress;
+}
+.speech-mic.is-loading::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: speech-spin 0.8s linear infinite;
+}
+@keyframes speech-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech-mic.is-loading::before { animation: none; }
 }

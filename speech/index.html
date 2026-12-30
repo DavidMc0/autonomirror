@@ -52,7 +52,7 @@
 
       <section class="card card-pad speech-panel" aria-label="Speech to text controls">
         <div class="speech-controls">
-          <button class="btn btn-primary btn-lg speech-mic" type="button" id="mic" aria-pressed="false" disabled>● Record</button>
+          <button class="btn btn-primary btn-lg speech-mic is-loading" type="button" id="mic" aria-pressed="false" aria-busy="true" disabled>Loading…</button>
           <span class="speech-or">or</span>
           <label class="btn speech-file" id="file-label" for="file">Choose an audio file<input type="file" id="file" accept="audio/*,video/*" disabled /></label>
           <label class="speech-lang">
