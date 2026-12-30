@@ -4,7 +4,8 @@ import "./ai.css";
 import "./speech.css";
 import { $, bindCopy } from "./lib/ui";
 import { initThemeToggle } from "./lib/theme";
-import { SPEECH_ASSETS, isSpeechLanguage, type SpeechLanguage } from "./lib/speech-config";
+import { SPEECH_ASSETS, SPEECH_SAMPLES, isSpeechLanguage, type SpeechLanguage } from "./lib/speech-config";
+import { renderSpeechSamples } from "./lib/speech-samples";
 import {
   Transcript,
   formatMb,
@@ -169,6 +170,7 @@ function setControls(): void {
   antGo.disabled = !engineReady || busy;
   antAddr.disabled = busy;
   antName.disabled = busy;
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".speech-sample")) b.disabled = busy;
   langSelect.disabled = busy;
   for (const t of tabs) t.disabled = busy;
 }
@@ -954,6 +956,13 @@ antForm.addEventListener("submit", (e) => {
   }
   antConfirm.hidden = true;
   void transcribeAddress(address, antName.value.trim());
+});
+
+renderSpeechSamples($("ant-samples"), SPEECH_SAMPLES, antAddr, antName, (sample) => {
+  antConfirm.hidden = true;
+  antAddr.scrollLeft = 0;
+  if (state === "error" && !job) setState("idle");
+  setStatus(`Sample selected: ${sample.label}. Press Fetch and transcribe to download it from Autonomi.`);
 });
 
 // Share links: /speech/?addr=<hex>&name=<file> prefill and ask before downloading.
